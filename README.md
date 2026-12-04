@@ -1,14 +1,12 @@
-# <App name>
+# FitClass Booking API
 
-<one sentence: what this app is, from the spec>
+Booking API for fitness classes: register, log in, list classes, book a seat, and manage your bookings.
 
-<!-- Keep the title, subtitle, What/Run/Test lines and the Live status block at the top, in this order. The doc-reviewer checks them. This file is Markdown: it follows the reader's GitHub theme (dark/light cannot be forced in md); the dark card theme applies to beginning.html / ending.html / harness.html. -->
-
-**What:** <one sentence from the spec>.
+**What:** Booking API for fitness classes (Fastify + TypeScript + PostgreSQL 16).
 **Run:** `docker compose up` → API on http://localhost:8080 (`GET /health`).
 **Test:** `docker compose run --build --rm test` (unit/API) · `npm --prefix breaker-tests ci && npm --prefix breaker-tests test` (black-box, app must be running).
 
-> **Live status:** <step> · Last updated <HH:MM ET> · Last green commit `<sha>` · <n> jobs done · <n> defects found/fixed
+> **Live status:** J7 openapi + docs · Last updated 18:30 ET · Last green commit `e06f3f5` · 6 jobs done · 8 defects found, 7 fixed
 > This README is updated in real time during the run, at every job and gate boundary. Every number links to its source file.
 
 Built by Claude Code agents under a maker/breaker harness (harness 2.0.0): overview with the flow diagram and every agent: [docs/HARNESS-OVERVIEW.md](docs/HARNESS-OVERVIEW.md) · [harness.html](harness.html) · [beginning.html](beginning.html) · [docs/agents.html](docs/agents.html) · [docs/flow.html](docs/flow.html); details: [docs/HARNESS.md](docs/HARNESS.md).
@@ -94,15 +92,24 @@ flowchart LR
   api -->|pg pool| db[(PostgreSQL)]
 ```
 
-<2–3 sentences: layers (route → service → repository), where auth, validation, ownership and transactions live.>
+Fastify route handlers validate with TypeBox schemas (query params parsed by hand, `coerceTypes: false`), authenticate in `onRequest` via `@fastify/jwt`, and enforce ownership in SQL (`user_id` filters, never a 403). Booking capacity is one conditional `UPDATE` plus a partial unique index inside a single transaction, so no overbooking under concurrency.
 
 ## API
 
-<!-- Filled in step 8 from docs/CONTRACT.md. One row per endpoint: What = what it does in one line; How = auth + key request fields + one example call (or a pointer to Try it above). Full schemas, error codes and edge cases stay in CONTRACT/OpenAPI — link, do not copy. The doc-reviewer runs the examples. -->
+Base URL `http://localhost:8080`. All responses are JSON. Authenticated requests send `Authorization: Bearer <token>` (JWT HS256, 24h expiry). Every error has the flat shape `{ "error": "<CODE>", "message": "<text>" }` — full error table and edge cases in [docs/CONTRACT.md](docs/CONTRACT.md); machine-readable schemas in [docs/openapi.json](docs/openapi.json).
 
 | Method | Path | What | How (auth + example) | Success | Errors |
 |---|---|---|---|---|---|
-
+| GET | `/health` | Liveness check (`SELECT 1`) | none | 200 `{status: "ok"}` | — |
+| POST | `/auth/register` | Register a user | none; `{email, password, name}`, password min 8 chars, email unique (case-insensitive) | 201 `{user: {id, email, name, created_at}}`, never `password_hash` | 400 `VALIDATION`; 409 `CONFLICT` |
+| POST | `/auth/login` | Log in | none; `{email, password}` | 200 `{token}` | 400 `VALIDATION`; 401 `UNAUTHENTICATED` (same error for wrong email and wrong password) |
+| POST | `/classes` | Create a class | Bearer; `{title, description?, capacity, starts_at, duration_minutes, price_cents}` | 201 class object | 401; 400 |
+| GET | `/classes` | List classes, `starts_at` asc | none; `?page` (default 1), `?limit` (default 20, max 100), `?date=YYYY-MM-DD` (UTC) | 200 `{items, page, limit, total}` | 400 |
+| GET | `/classes/:id` | One class | none; uuid | 200 class + `confirmed_count` + `spots_left` | 400 (malformed uuid); 404 |
+| POST | `/classes/:id/book` | Book a seat | Bearer; rule order 404 → 422 `CLASS_STARTED` → 409 `CLASS_FULL` → 409 `ALREADY_BOOKED` | 201 `{booking}` with status `CONFIRMED` | 401; 400; 404; 422; 409 |
+| GET | `/bookings` | Your bookings, newest first | Bearer; `?page`, `?limit`, `?status=CONFIRMED\|CANCELLED` | 200 `{items, page, limit, total}` | 401; 400 |
+| GET | `/bookings/:id` | One of your bookings | Bearer; uuid (another user's → 404, never 403) | 200 `{booking}` | 401; 400; 404 |
+| DELETE | `/bookings/:id` | Cancel your booking; the spot is freed | Bearer; uuid | 200 `{booking}` with status `CANCELLED` and `cancelled_at` set | 401; 400; 404; 409 `ALREADY_CANCELLED` / `CLASS_STARTED` |
 
 ## How this was built
 

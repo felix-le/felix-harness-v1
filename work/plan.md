@@ -108,7 +108,7 @@ Book transaction (one DB transaction): `UPDATE classes SET confirmed_count = con
 | J4 book | T1 | `api/src/routes/book.ts`, `api/migrations/004_bookings.sql`, `tests/book.test.ts`, `api/src/errors.ts` (CLASS_STARTED / CLASS_FULL / ALREADY_BOOKED helpers), `api/src/app.ts` (register bookRoutes only) | test-breaker + security-breaker (race X1) | J2, J3 |
 | J5 bookings | T1 | `api/src/routes/bookings.ts`, `tests/bookings.test.ts`, `api/src/errors.ts` (ALREADY_CANCELLED helper), `api/src/app.ts` (register bookingsRoutes only) | test-breaker + security-breaker | J4 |
 | J6 framework/edge | T1 | `api/src/*` (validation + error order only), `tests/edge.test.ts` | test-breaker + security-breaker | J2–J5 |
-| J7 openapi + docs | T2 | `docs/openapi.json`, `README.md` (API table) | doc-reviewer (one combined run) | J2–J6 |
+| J7 openapi + docs | T2 | `docs/openapi.json`, `README.md` (API table), `tools/gen-openapi.ts` (generation script), `work/reviews/doc-review-J7.md` (doc-reviewer report) | doc-reviewer (one combined run) | J2–J6 |
 
 Parallel pairs (judge-approved, file-independent): (J2, J3) after J1 merges. J4 after J2+J3. J5 after J4. J6 after J5. J7 last.
 
