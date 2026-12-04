@@ -26,7 +26,7 @@ export async function bookRoutes(app: FastifyInstance): Promise<void> {
       if (bumped.rows.length === 0) throw classFull();
       try {
         const ins = await client.query(
-          "INSERT INTO bookings (user_id, class_id, status) VALUES ($1, $2, 'CONFIRMED') RETURNING id, user_id, class_id, status, created_at",
+          "INSERT INTO bookings (user_id, class_id, status) VALUES ($1, $2, 'CONFIRMED') RETURNING id, user_id, class_id, status, created_at, cancelled_at",
           [userId, id],
         );
         return ins.rows[0];
@@ -43,6 +43,7 @@ export async function bookRoutes(app: FastifyInstance): Promise<void> {
       class_id: booking.class_id,
       status: booking.status,
       created_at: booking.created_at,
+      cancelled_at: booking.cancelled_at ?? null,
     });
   });
 }

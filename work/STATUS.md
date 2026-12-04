@@ -9,13 +9,13 @@
 | run_start | 17:19 ET |
 | Cards | C1 token + C2 + C3 + C4 |
 | Session | s1 |
-| Step | 5 (fix cancelled_at, then 6 twist) |
+| Step | 6 (twist) |
 | Gate | G1 PASS |
-| Job | fix cancelled_at / T1 |
+| Job | Twist (waitlist + 60-min cancellation window) / T1 |
 | Timebox | —' / —' |
 | Next fixed time | n/a in simulation (event-day fixed times do not apply); G2 after the base spec is green |
 | Open escalations | none |
-| Last green commit | e06f3f5 |
+| Last green commit | 546904e |
 | External AI | allowed (Felix confirmed 17:17 ET) |
 | Muse API | OFF (no key; not a failure) |
 | Gemini API | ON via connector (model gemini-flash-latest; gemini-2.5-flash:generateContent 404s) |

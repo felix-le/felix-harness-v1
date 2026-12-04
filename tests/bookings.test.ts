@@ -127,12 +127,35 @@ describe('J5 bookings', () => {
     const res = await cancel(bk, a.token);
     expect(res.statusCode).toBe(200);
     expect(res.json().status).toBe('CANCELLED');
+    // F1: cancelled_at is set on cancel (spec §4.8).
+    expect(res.json().cancelled_at).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/);
     const after = await app.inject({ method: 'GET', url: `/classes/${classId}` });
     expect(after.json().confirmed_count).toBe(0);
     expect(after.json().spots_left).toBe(1);
     const again = await cancel(bk, a.token);
     expect(again.statusCode).toBe(409);
     expect(again.json().error).toBe('ALREADY_CANCELLED');
+  });
+
+  it('confirmed booking shows cancelled_at null (F1)', async () => {
+    const a = await makeUser();
+    const classId = await makeClass(a.token);
+    const bk = await book(classId, a.token);
+    const get = await app.inject({
+      method: 'GET',
+      url: `/bookings/${bk}`,
+      headers: { authorization: `Bearer ${a.token}` },
+    });
+    expect(get.statusCode).toBe(200);
+    expect(get.json().status).toBe('CONFIRMED');
+    expect(get.json().cancelled_at).toBeNull();
+    const list = await app.inject({
+      method: 'GET',
+      url: '/bookings',
+      headers: { authorization: `Bearer ${a.token}` },
+    });
+    const item = list.json().items.find((b: any) => b.id === bk);
+    expect(item.cancelled_at).toBeNull();
   });
 
   it('cancel another user\'s booking -> 404 (X5); unknown -> 404; malformed -> 400; no token -> 401', async () => {

@@ -56,6 +56,8 @@ describe('J4 book', () => {
     expect(body.user_id).toBe(userId);
     expect(body.class_id).toBe(classId);
     expect(body.id).toMatch(/^[0-9a-f-]{36}$/);
+    // F1: the booking entity carries cancelled_at (null unless cancelled).
+    expect(body.cancelled_at).toBeNull();
   });
 
   it('book without a token -> 401', async () => {

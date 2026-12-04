@@ -10,6 +10,7 @@ function bookingRow(row: any) {
     class_id: row.class_id,
     status: row.status,
     created_at: row.created_at,
+    cancelled_at: row.cancelled_at ?? null,
   };
 }
 
@@ -63,7 +64,7 @@ export async function bookingsRoutes(app: FastifyInstance): Promise<void> {
       // Cancel of a started class is 409 (spec §4.7); book of a started class is 422 (§4.5).
       if (row.started) throw classStarted(409);
       const updated = await client.query(
-        "UPDATE bookings SET status = 'CANCELLED' WHERE id = $1 RETURNING id, user_id, class_id, status, created_at",
+        "UPDATE bookings SET status = 'CANCELLED', cancelled_at = now() WHERE id = $1 RETURNING id, user_id, class_id, status, created_at, cancelled_at",
         [id],
       );
       await client.query(

@@ -109,6 +109,7 @@ Book transaction (one DB transaction): `UPDATE classes SET confirmed_count = con
 | J5 bookings | T1 | `api/src/routes/bookings.ts`, `tests/bookings.test.ts`, `api/src/errors.ts` (ALREADY_CANCELLED helper), `api/src/app.ts` (register bookingsRoutes only) | test-breaker + security-breaker | J4 |
 | J6 framework/edge | T1 | `api/src/*` (validation + error order only), `tests/edge.test.ts` | test-breaker + security-breaker | J2–J5 |
 | J7 openapi + docs | T2 | `docs/openapi.json`, `README.md` (API table), `tools/gen-openapi.ts` (generation script), `work/reviews/doc-review-J7.md` (doc-reviewer report) | doc-reviewer (one combined run) | J2–J6 |
+| fix cancelled_at (F1) | T1 | `api/migrations/005_add_cancelled_at.sql`, `api/src/routes/bookings.ts` (bookingRow + cancel UPDATE), `tests/bookings.test.ts` (cancelled_at assertions) | test-breaker (rerun) | J5, J7 |
 
 Parallel pairs (judge-approved, file-independent): (J2, J3) after J1 merges. J4 after J2+J3. J5 after J4. J6 after J5. J7 last.
 
