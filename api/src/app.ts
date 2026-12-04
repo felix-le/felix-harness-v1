@@ -1,8 +1,10 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import swagger from '@fastify/swagger';
+import jwt from '@fastify/jwt';
 import { config } from './config.js';
 import { pool } from './db.js';
-import { mapError } from './errors.js';
+import { mapError, unauthorized } from './errors.js';
+import { authRoutes } from './routes/auth.js';
 
 /** Routes that require auth (J2 adds the auth hook). The oversize-body hook skips
  *  them when no Authorization header is present, so the auth hook answers 401
@@ -35,6 +37,20 @@ export async function buildApp(): Promise<FastifyInstance> {
   // Register swagger before every route, /health included, so OpenAPI lists every path.
   await app.register(swagger, {
     openapi: { info: { title: 'FitClass Booking API', version: '1.0.0' } },
+  });
+
+  // JWT HS256 (C1 token). Algorithm is pinned on verify by @fastify/jwt.
+  await app.register(jwt, { secret: config.jwtSecret });
+  // Auth runs in onRequest (never preHandler): Fastify parses the body and
+  // validates the schema before preHandler, so a request with no token and a
+  // bad body would get 400/415 instead of 401.
+  app.decorate('authenticate', async (req, _reply) => {
+    try {
+      await req.jwtVerify();
+    } catch {
+      throw unauthorized();
+    }
+    if (!req.user?.sub) throw unauthorized();
   });
 
   // Oversize declared body: consume it (bounded) before answering, so the client
@@ -104,6 +120,8 @@ export async function buildApp(): Promise<FastifyInstance> {
     await pool.query('SELECT 1');
     return reply.send({ status: 'ok' });
   });
+
+  await app.register(authRoutes);
 
   return app;
 }

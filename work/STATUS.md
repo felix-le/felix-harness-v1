@@ -9,13 +9,13 @@
 | run_start | 17:19 ET |
 | Cards | C1 token + C2 + C3 + C4 |
 | Session | s1 |
-| Step | 5 (J2 auth) |
+| Step | 5 (J3 classes + J2 done) |
 | Gate | G1 PASS |
-| Job | J2 auth / T1 |
+| Job | J3 classes / T1 |
 | Timebox | —' / —' |
 | Next fixed time | n/a in simulation (event-day fixed times do not apply); G2 after the base spec is green |
 | Open escalations | none |
-| Last green commit | 9837147 |
+| Last green commit | f6ab6f4 |
 | External AI | allowed (Felix confirmed 17:17 ET) |
 | Muse API | OFF (no key; not a failure) |
 | Gemini API | ON via connector (model gemini-flash-latest; gemini-2.5-flash:generateContent 404s) |

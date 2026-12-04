@@ -103,7 +103,7 @@ Book transaction (one DB transaction): `UPDATE classes SET confirmed_count = con
 | Job | Tier | Files allowed | Breakers | Depends on |
 |---|---|---|---|---|
 | J1 scaffold | T1 | `package.json`, `package-lock.json`, `tsconfig.json`, `Dockerfile`, `docker-compose.yml`, `api/src/config.ts`, `api/src/server.ts`, `api/src/errors.ts`, `api/src/db.ts`, `api/migrations/001_init.sql`, `tests/` (smoke only); registers `@fastify/swagger` before every route, `/health` included (SCAFFOLD §5b) | test-breaker (clean checkout, native up + `/health` 200) | — |
-| J2 auth | T1 | `api/src/routes/auth.ts`, `api/src/auth.ts`, `api/migrations/002_users.sql`, `tests/auth.test.ts` | test-breaker + security-breaker | J1 |
+| J2 auth | T1 | `api/src/routes/auth.ts`, `api/src/auth.ts`, `api/migrations/002_users.sql`, `tests/auth.test.ts`, `api/src/app.ts` (jwt plugin registration + `authenticate` decorator only) | test-breaker + security-breaker | J1 |
 | J3 classes | T1 | `api/src/routes/classes.ts`, `api/migrations/003_classes.sql`, `tests/classes.test.ts` | test-breaker + security-breaker | J1 |
 | J4 book | T1 | `api/src/routes/book.ts`, `api/migrations/004_bookings.sql`, `tests/book.test.ts` | test-breaker + security-breaker (race X1) | J2, J3 |
 | J5 bookings | T1 | `api/src/routes/bookings.ts`, `tests/bookings.test.ts` | test-breaker + security-breaker | J4 |

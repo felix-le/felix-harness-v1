@@ -45,7 +45,13 @@ export const PROFILE: ApiProfile | null = {
   missingId: "00000000-0000-4000-8000-000000000000",
   badId: "not-a-uuid",
   auth: "bearer",
-  idRoute: "/classes/:id",
+  // idRoute MUST require auth: the framework kit's token cases (wrong secret,
+  // alg:none) expect 401 on it, and GET /classes/:id is public per the spec.
+  // GET /bookings/:id requires auth and returns 404 for unknown ids.
+  // NOTE (harness finding, D-21): the kit's enumeration + long-id tests expect
+  // 404 for wrong-format ids, but the spec mandates 400 for malformed uuids —
+  // those 4 kit tests will fail against a spec-correct app; recorded, not hidden.
+  idRoute: "/bookings/:id",
   postRoute: "/classes",
   nulProbe: {
     method: "POST",
