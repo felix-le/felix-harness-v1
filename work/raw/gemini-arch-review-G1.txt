@@ -1,0 +1,14 @@
+### Finding 1: Broken Counter Architecture in Atomic Capacity Check
+* **Problem:** `plan.md` §2 omits `confirmed_count` from `classes`, yet `invariants.md` I1 and `CAPACITY.md` §3 rely on a single conditional `UPDATE` on this counter without `FOR UPDATE`. Furthermore, `invariants.md` I3 updates only `bookings` on cancel, never decrementing any class counter.
+* **Risk:** Concurrent booking transactions will crash on missing columns, overbook under load due to un-isolated counts, or permanently leak seats when cancellations fail to replenish capacity.
+* **Fix:** Add `confirmed_count INT NOT NULL DEFAULT 0` to `classes` in `plan.md` §2; update `invariants.md` I1 to increment it atomically (`WHERE confirmed_count < capacity`) and I3 to decrement it upon cancellation within the same transaction.
+
+### Finding 2: Missing Validation Invariant and Proving Test for Future Class Dates
+* **Problem:** `plan.md` §3 maps requirement R3 to "I8 (starts_at future)", but `invariants.md` I8 specifies UUID validation instead; neither `invariants.md` nor `attack-cases.md` (X1–X20) defines or tests that `POST /classes` requires `starts_at` in the future.
+* **Risk:** A hidden grader test posting a class with a past `starts_at` will return 201 instead of 400 `VALIDATION`, failing test-breaker suites and contract validation.
+* **Fix:** Add an explicit invariant in `invariants.md` enforcing `starts_at > now()` on class creation, add attack case X21 (`POST /classes` with past date → 400), and point R3 to this new invariant.
+
+### Finding 3: Missing Assumptions and Underived Timeouts in Capacity Specification
+* **Problem:** In `docs/CAPACITY.md` §4, the "argon2 hashes per second" row leaves the `Assumed` target completely blank, while §3 assigns `headersTimeout` (15s) and `drainStallMs` (5s) from fallback literals with zero derivation from §1/§2 traffic profiles.
+* **Risk:** G1 gate rejection for incomplete planner targets, or socket timeouts dropping legitimate client bursts when the single Node thread blocks on concurrent Argon2 hashing.
+* **Fix:** Quantify the expected Argon2 hash throughput in §2b and populate §4 Assumed (e.g., 50 hashes/s based on available CPU cores); derive `headersTimeout` and `drainStallMs` from peak Argon2 queue latency rather than arbitrary fallback values.

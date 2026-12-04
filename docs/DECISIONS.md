@@ -4,9 +4,39 @@ Every gate decision, every default used without an answer, and everything we cho
 
 | Id | Time ET | Decision | Rule / reason | Gate | Who (judge / human / default) |
 |---|---|---|---|---|---|
+| D-A1 | 17:17 | Third-party AI allowed freely | Organizer gate O1, Felix's answer | preflight | human |
+| D-A2 | 17:17 | Spec may be public freely | Felix's answer | preflight | human |
+| D-N1 | 17:18 | Native run: local PostgreSQL 16 + Node instead of `docker compose` (containers cannot start on this VM) | Felix chose option 1; preflight log finding #1 | preflight | human |
+| D-N2 | 17:18 | Preflight check 1 (docker version) PASSES while no container can run — recorded as harness finding #1 | Evidence: `docker run hello-world` fails (runc `setns`) under every driver/flag tried | preflight | default |
+| D-N3 | 17:18 | Gemini review via connector, not `tools/gemini-review.sh` (key in vault, never readable) | Vault never reveals the key value | preflight | default |
+| D-N4 | 17:19 | `/start` harness commit is a no-op (init commit 584303e already contains the harness at repo root) | Step-1 deviation ordered by Felix | /start | human |
+| D-N5 | 17:19 | No usage readings (U0/U3 N/A in simulation) | No Claude Code usage API on this VM | /start | default |
+| D-B1 | 17:20 | Part B overrides Q3–Q11, Q14–Q16 from the spec text (see `work/requirements.md`) | Spec wins | G1 | default |
+| D-B2 | 17:20 | Q1/Q2/Q12/Q13 silent → defaults (no CORS, API only, no upload, no external API) | Spec silent → default | G1 | default |
+| D-1 | 17:25 | JWT expiry 24h (A1) | Spec silent; 24h is the common default | G1 | default |
+| D-2 | 17:25 | `description` optional (A3) | Spec requires `title` only | G1 | default |
+| D-3 | 17:25 | Past classes included in `GET /classes` (A4) | Spec sets the sort, no time filter | G1 | default |
+| D-4 | 17:25 | Bad `?status` → 400 (A5) | Invalid filter values are validation errors elsewhere in the spec | G1 | default |
+| D-5 | 17:25 | Bad `page`/`limit` → 400 (A6) | Same as D-4 | G1 | default |
+| D-6 | 17:25 | `?date` uses the UTC date of `starts_at` (A7) | Times are UTC throughout | G1 | default |
+| D-7 | 17:25 | Duplicate-email 409 code is `CONFLICT` (A9) | Spec §5 lists `CONFLICT` for duplicate email | G1 | default |
+| D-8 | 17:25 | Oversize body without a token → 401 wins | Auth `onRequest` runs before body parsing | G1 | default |
+| D-9 | 17:25 | Unknown body fields ignored, never stored | Judge default | G1 | default |
+| D-10 | 17:25 | Time comparisons use DB `now()`, UTC; ISO-8601 with `Z` | C3 code hint | G1 | default |
+| D-11 | 17:25 | Password hashing argon2id, core default params (A8) | Core default (09-security) | G1 | default |
+| D-12 | 17:25 | JWT secret from env or random per start, never fixed | SCAFFOLD §4 | G1 | default |
+| D-13 | 17:25 | No rate limiting anywhere | Forbidden by the harness; spec has none | G1 | default |
+| D-14 | 17:25 | Per-job native run: database `app_j<n>`, port `808<n>` | Job isolation without containers | G1 | default |
+| D-15 | 17:27 | Integer `limit` above 100 clamps to 100 (spec "max 100" is a cap); non-integer/zero/negative → 400 | Architect review finding (X12 wording was ambiguous) | G1 | default |
+| D-16 | 17:27 | `classes.confirmed_count` column added to the data model; book/cancel transactions spelled out (conditional UPDATE + INSERT / decrement in the same txn) | Architect review finding 1 (Gemini) | G1 | default |
+| D-17 | 17:27 | Invariant I12 (`starts_at` must be in the future at creation → 400) + attack case X21; R3 now maps to I12 | Architect review finding 2 (Gemini) | G1 | default |
+| D-N6 | 17:27 | Gemini `generateContent` on model `gemini-2.5-flash` returns 404; model `gemini-flash-latest` works (verified: architect review returned 3 findings) | Retry with another model, per the human's standing approval | G1 | default |
 
 Human overrides of a judge decision after a gate are recorded here too.
 
 ## Not done, and why
 | Item | Why |
 |---|---|
+| `docker compose up` run on this VM | Containers cannot start (runc `setns` blocked); native run approved by Felix |
+| Clean-clone compose check on this VM | Same as above; compose files still ship (J1) |
+| Muse API review | No key; Gemini via connector instead |

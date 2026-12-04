@@ -7,18 +7,18 @@
 | Branch | main |
 | Worktrees open | none |
 | run_start | 17:19 ET |
-| Cards | — (C1 mode + others, set at G1) |
+| Cards | C1 token + C2 + C3 + C4 |
 | Session | s1 |
-| Step | 1 Read spec |
-| Gate | — |
-| Job | — / — |
+| Step | 4 scaffold (J1) |
+| Gate | G1 PASS |
+| Job | J1 scaffold / T1 |
 | Timebox | —' / —' |
-| Next fixed time | n/a in simulation (event-day fixed times do not apply); G1 target ≤ 20' after the planner's draft |
+| Next fixed time | n/a in simulation (event-day fixed times do not apply); G2 after the base spec is green |
 | Open escalations | none |
-| Last green commit | 584303e |
+| Last green commit | 45df7ab |
 | External AI | allowed (Felix confirmed 17:17 ET) |
 | Muse API | OFF (no key; not a failure) |
-| Gemini API | OFF by script check (key held in secure vault, callable via connector at review time) |
+| Gemini API | ON via connector (model gemini-flash-latest; gemini-2.5-flash:generateContent 404s) |
 | Last compaction | — |
 | Overruns | 0 |
 | Stops outside gates | 0 |
@@ -30,3 +30,4 @@
 ## Self-corrections
 | Time ET | What was wrong | What changed |
 |---|---|---|
+| 17:27 | `plan.md` §2 omitted `classes.confirmed_count`, yet I1/I3 relied on it; R3 mapped to I8 (UUID) instead of a future-date invariant; CAPACITY §4 argon2 target blank, two timeouts underived | Architect review (Gemini, 3 findings): column added, I12 + X21 added, argon2 target + derivations filled (D-15/16/17) |
