@@ -15,9 +15,12 @@ Check order: 401 → 400 → 404 → 409 / 422. Inside `POST /classes/:id/book`,
 | GET | `/classes` | none | `?page` (default 1), `?limit` (default 20, max 100), `?date=YYYY-MM-DD` | 200 `{items, page, limit, total}`, sorted `starts_at` asc | 400 → VALIDATION |
 | GET | `/classes/:id` | none | uuid | 200 class + `confirmed_count` + `spots_left` | 400 → VALIDATION (malformed uuid); 404 → NOT_FOUND |
 | POST | `/classes/:id/book` | Bearer | — | 201 `{booking}` with status `CONFIRMED` | 401 → UNAUTHENTICATED; 400 → VALIDATION; 404 → NOT_FOUND; 422 → CLASS_STARTED; 409 → CLASS_FULL / ALREADY_BOOKED |
+| POST | `/classes/:id/waitlist` | Bearer | — | 201 `{entry: {id, user_id, class_id, position, created_at}}`, positions 1, 2, 3… in join order | 401 → UNAUTHENTICATED; 400 → VALIDATION; 404 → NOT_FOUND; 422 → CLASS_STARTED; 409 → SPOT_AVAILABLE / ALREADY_WAITLISTED / ALREADY_BOOKED (D-T1) |
+| GET | `/classes/:id/waitlist` | Bearer | `?page`, `?limit` | 200 `{items, page, limit, total}`, ordered `position` asc | 401 → UNAUTHENTICATED; 400 → VALIDATION; 404 → NOT_FOUND |
+| DELETE | `/classes/:id/waitlist` | Bearer | — | 200 `{entry: <removed entry>}` (D-T3); remaining entries compact | 401 → UNAUTHENTICATED; 400 → VALIDATION; 404 → NOT_FOUND (unknown class or not on the waitlist) |
 | GET | `/bookings` | Bearer | `?page`, `?limit`, `?status=CONFIRMED\|CANCELLED` | 200 `{items, page, limit, total}`, own bookings only, sorted `created_at` desc | 401 → UNAUTHENTICATED; 400 → VALIDATION |
 | GET | `/bookings/:id` | Bearer | uuid | 200 `{booking}` | 401 → UNAUTHENTICATED; 400 → VALIDATION; 404 → NOT_FOUND (unknown or not yours, never 403) |
-| DELETE | `/bookings/:id` | Bearer | uuid | 200 `{booking}` with status `CANCELLED` + `cancelled_at` | 401 → UNAUTHENTICATED; 400 → VALIDATION; 404 → NOT_FOUND; 409 → ALREADY_CANCELLED / CLASS_STARTED |
+| DELETE | `/bookings/:id` | Bearer | uuid | 200 `{booking}` with status `CANCELLED` + `cancelled_at` | 401 → UNAUTHENTICATED; 400 → VALIDATION; 404 → NOT_FOUND; 409 → ALREADY_CANCELLED / CANCELLATION_CLOSED (twist §2 supersedes the old `CLASS_STARTED` for cancel) |
 
 Unknown route → 404 `NOT_FOUND`, JSON body, never HTML. Unknown body fields are ignored, never stored. Response fields are exactly the fields the spec lists; add none.
 
@@ -36,3 +39,7 @@ Non-spec statuses (framework only, never in the spec's list): 413/415 → `VALID
 | A8 | Password hashing | argon2id, core default params | G1 |
 | A9 | Duplicate-email 409 code | `CONFLICT` | G1 |
 | A10 | Class with zero bookings | `confirmed_count` 0, `spots_left` = capacity | G1 |
+| A11 | Waitlist join by a user who already holds a CONFIRMED booking for the class (twist rule order is silent) | 409 `ALREADY_BOOKED` (D-T1) — 5th check, after the twist's stated 4, preserving twist §3 | G2 |
+| A12 | `GET /classes/:id/waitlist` visibility (own entries only, or all?) | All entries, any authenticated user (D-T2) — twist §1.2 has no own-only qualifier, unlike `GET /bookings` | G2 |
+| A13 | `DELETE /classes/:id/waitlist` success body (twist states only "200") | `200 {entry: <removed entry>}` (D-T3) — mirrors the POST shape | G2 |
+| A14 | Cancel at exactly 60:00 before `starts_at` | Allowed (D-T4) — "up to 60 minutes before" is the last allowed moment; closed iff remaining time < 60 min | G2 |

@@ -110,7 +110,9 @@ Book transaction (one DB transaction): `UPDATE classes SET confirmed_count = con
 | J6 framework/edge | T1 | `api/src/*` (validation + error order only), `tests/edge.test.ts` | test-breaker + security-breaker | J2–J5 |
 | J7 openapi + docs | T2 | `docs/openapi.json`, `README.md` (API table), `tools/gen-openapi.ts` (generation script), `work/reviews/doc-review-J7.md` (doc-reviewer report) | doc-reviewer (one combined run) | J2–J6 |
 | fix cancelled_at (F1) | T1 | `api/migrations/005_add_cancelled_at.sql`, `api/src/routes/bookings.ts` (bookingRow + cancel UPDATE), `tests/bookings.test.ts` (cancelled_at assertions) | test-breaker (rerun) | J5, J7 |
+| TW1 waitlist (twist 1) | T1 | `api/migrations/006_waitlist.sql`, `api/src/routes/waitlist.ts`, `tests/waitlist.test.ts`, `api/src/errors.ts` (SPOT_AVAILABLE / ALREADY_WAITLISTED helpers), `api/src/app.ts` (register waitlistRoutes only) | test-breaker + security-breaker | main (base green) |
+| TW2 cancel window + promotion (twist 1) | T1 | `api/src/errors.ts` (CANCELLATION_CLOSED helper), `api/src/routes/bookings.ts` (window check + promotion in the cancel transaction), `tests/bookings.test.ts` (update cancel-started test per B1 + new promotion/window tests) | test-breaker + security-breaker | TW1 merged |
 
-Parallel pairs (judge-approved, file-independent): (J2, J3) after J1 merges. J4 after J2+J3. J5 after J4. J6 after J5. J7 last.
+Parallel pairs (judge-approved, file-independent): (J2, J3) after J1 merges. J4 after J2+J3. J5 after J4. J6 after J5. J7 last. TW2 after TW1 (promotion needs the waitlist table).
 
 Native-run notes (simulation deviation, applies to every job): no `docker compose`; the maker gate smoke run is `DATABASE_URL=postgres://postgres:dev@localhost:5432/app_j<n> API_PORT=808<n> npm run start` (per-job database `app_j<n>`, per-job port); `docker compose` files are still written by J1 (they ship), but the compose checks are NOT RUN on this VM.

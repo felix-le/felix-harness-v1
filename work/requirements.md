@@ -26,6 +26,14 @@ Twist is NOT in this file: it arrives later via `/twist` and is re-answered at G
 - R19 The API starts with an empty database. Tests create their own classes through `POST /classes`. No seed endpoint. [§7]
 - R20 Stack: Fastify + TypeScript + PostgreSQL 16, as the harness scaffold defines. The app starts with `docker compose up` only, on port 8080, with no `.env` file. (Simulation deviation: native run — Node directly + local PostgreSQL 16, same port 8080, same default `DATABASE_URL`.) [§8]
 
+## R — twist 1 (G2; source `work/twist-1.md`)
+
+- R21 `POST /classes/:id/waitlist` (auth) → `201 {entry: {id, user_id, class_id, position, created_at}}`, positions 1, 2, 3, … in join order. Checks in this order: (1) class does not exist → `404`; (2) class already started → `422` (`CLASS_STARTED`); (3) a spot is free → `409` (`SPOT_AVAILABLE`); (4) user already on this class's waitlist → `409` (`ALREADY_WAITLISTED`). [twist §1.1]
+- R22 `GET /classes/:id/waitlist` (auth) → `200 {items, page, limit, total}`, ordered by `position` ascending, same pagination defaults/limits as R4. Unknown class → `404`. [twist §1.2]
+- R23 `DELETE /classes/:id/waitlist` (auth) → `200`; the caller is not on the waitlist → `404`. After a removal the remaining entries compact (positions 1, 2, 3, … with no gaps). [twist §1.3]
+- R24 Auto-promotion: cancelling a booking with a non-empty waitlist removes the earliest waitlisted entry and creates a CONFIRMED booking for that user, in the same transaction; the remaining entries compact; the freed spot goes to the waitlist, not to a new `/book` call. Empty waitlist → the spot just frees. [twist §1.4]
+- R25 Cancellation window: a booking can only be cancelled up to 60 minutes before `starts_at`; cancelling within 60 minutes of `starts_at` (or after the class started) → `409` (`CANCELLATION_CLOSED`). Everything else about cancellation is unchanged. [twist §2]
+
 ## A — ambiguities (planner decides at G1, recorded in DECISIONS)
 
 - A1 JWT expiry is not stated (HS256 only). Planner to pick an expiry and record it.
@@ -64,3 +72,14 @@ Twist is NOT in this file: it arrives later via `/twist` and is re-answered at G
 - Q14 limits: spec says latency sustained p95 < 300 ms, spike p95 < 1 s (§7) → override for latency; body size / rate limit silent → CAPACITY §3 defaults.
 - Q15 config/secrets: spec says `docker compose up` only, port 8080, no `.env` (§8); empty DB at start (§7) → override; JWT secret not stated → random per start (default).
 - Q16 delete/data: spec says `DELETE /bookings/:id` is a soft cancel (status `CANCELLED` + `cancelled_at`), not a hard delete (§4.8) → override.
+
+## QUESTIONS re-answered against twist 1 (G2)
+
+- Q3 auth: unchanged — the twist marks all three waitlist endpoints "(auth)" → Bearer, same as the other protected routes.
+- Q5 error shape/order: new codes `SPOT_AVAILABLE`, `ALREADY_WAITLISTED`, `CANCELLATION_CLOSED` (all 409, flat shape); waitlist rule order 404 → 422 → 409 → 409 (twist §1.1); cancel's started check is replaced by the window check (R25) → override.
+- Q6 ids/paths: waitlist routes take the same class uuid; malformed uuid → 400, unknown class → 404, same as the other id routes → override.
+- Q8 time: cancel cutoff moves from `starts_at` to `starts_at − 60 min` (R25); book keeps `starts_at` → 422. Boundary (D-T4): at exactly 60:00 before start, cancel is still allowed → override.
+- Q9 lists: `GET /classes/:id/waitlist` uses the same pagination (`page` default 1, `limit` default 20 max 100) and sorts by `position` asc (twist §1.2) → override.
+- Q10 contention: waitlist joins serialize on the class-row lock (D-T5); promotion is atomic inside the cancel transaction (D-T6) → override.
+- Q11 state machine: waitlist entry lifecycle is join → promoted / removed; a waitlisted user holds no CONFIRMED booking for that class (D-T1); cancel window change (R25) → override.
+- All other Q answers unchanged (Q1, Q2, Q4, Q7, Q12–Q15).

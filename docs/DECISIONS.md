@@ -37,6 +37,15 @@ Every gate decision, every default used without an answer, and everything we cho
 | D-22 | 17:41 | `capacity` capped at 2^31−1 by schema (INT column); a bigger value → 400, never a 500 from overflow | C2 attack case (past the number limit → 4xx, data unchanged) | J3 | default |
 | D-23 | 18:15 | Attack case X18 expects 404 for a 15,000-char id, but the spec mandates 400 for malformed uuids — SPEC wins, same root cause as D-21 (kit + attack cases assume wrong-format → 404) | SPEC wins per JUDGE-RULES priority #1; recorded, not hidden | J6 | default |
 
+| D-T1 | 18:56 | Waitlist join by a user holding a CONFIRMED booking → 409 `ALREADY_BOOKED` (5th check, after the twist's stated 4) | Preserves twist §3 "a waitlisted user holds no CONFIRMED booking"; without it the promotion INSERT would hit the partial unique index | G2 | default |
+| D-T2 | 18:56 | `GET /classes/:id/waitlist` returns all entries to any authenticated user | Twist §1.2 has no own-only qualifier, unlike `GET /bookings` | G2 | default |
+| D-T3 | 18:56 | `DELETE /classes/:id/waitlist` success body `{entry: <removed entry>}` | Twist states only "200"; mirrors the POST shape | G2 | default |
+| D-T4 | 18:56 | Cancel at exactly 60:00 before `starts_at` is allowed; closed iff remaining time < 60 min | "Up to 60 minutes before" is the last allowed moment | G2 | default |
+| D-T5 | 18:56 | Waitlist joins take the class-row lock (`FOR UPDATE`); positions MAX+1 inside the lock; UNIQUE `(class_id, position)` + UNIQUE `(class_id, user_id)` as backstops | C2: concurrent joins must not duplicate a position; never 5xx | G2 | default |
+| D-T6 | 18:56 | Promotion inside the cancel transaction, which already holds the class-row lock; second concurrent cancel sees the next entry or an empty list | C2: one CONFIRMED booking per cancelled spot | G2 | default |
+| D-T7 | 18:56 | Cancel of a started class → 409 `CANCELLATION_CLOSED` (not the old `CLASS_STARTED`); book keeps 422 `CLASS_STARTED` | Twist wins over the old contract (JUDGE-RULES priority #1) | G2 | default |
+| D-T8 | 18:56 | Waitlist id routes: malformed uuid → 400, unknown class → 404 | Q6 override, same as every other id route | G2 | default |
+
 Human overrides of a judge decision after a gate are recorded here too.
 
 ## Not done, and why
