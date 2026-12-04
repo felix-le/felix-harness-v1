@@ -32,3 +32,6 @@
 |---|---|---|
 | 17:27 | `plan.md` §2 omitted `classes.confirmed_count`, yet I1/I3 relied on it; R3 mapped to I8 (UUID) instead of a future-date invariant; CAPACITY §4 argon2 target blank, two timeouts underived | Architect review (Gemini, 3 findings): column added, I12 + X21 added, argon2 target + derivations filled (D-15/16/17) |
 | 17:31 | `runMigrations` used `join(__dirname, '..', 'migrations')` — wrong under compiled `dist/` (ENOENT, server would not start) | Path is now `join(process.cwd(), 'api', 'migrations')` — correct in tsx dev, dist, and Docker |
+
+## Handover (user order 18:35 ET)
+After the run finishes (twist + G2 + G3 + final report): create `reports/` at the repo root with COPIES of all reports + an index README linking every number to its real data (source file + commit SHA), so Felix can feed it to an AI to read and reverse-engineer/upgrade the old harness. Then push to GitHub.
