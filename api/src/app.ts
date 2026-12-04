@@ -6,6 +6,7 @@ import { pool } from './db.js';
 import { mapError, unauthorized } from './errors.js';
 import { authRoutes } from './routes/auth.js';
 import { classesRoutes } from './routes/classes.js';
+import { bookRoutes } from './routes/book.js';
 
 /** Routes that require auth (J2 adds the auth hook). The oversize-body hook skips
  *  them when no Authorization header is present, so the auth hook answers 401
@@ -124,6 +125,7 @@ export async function buildApp(): Promise<FastifyInstance> {
 
   await app.register(authRoutes);
   await app.register(classesRoutes);
+  await app.register(bookRoutes);
 
   return app;
 }
