@@ -119,6 +119,20 @@ export async function buildApp(): Promise<FastifyInstance> {
     reply.status(404).send({ error: 'NOT_FOUND', message: 'Not found' });
   });
 
+  // Unknown media types on routes with a JSON body -> 415 (X15).
+  // Fastify 5's default parses an unknown content type as a raw string, which
+  // then fails schema validation as 400; the framework cases want 415.
+  // The '*' catch-all covers every type except text/plain, which Fastify
+  // handles with a built-in default parser that takes precedence over '*'.
+  const unsupportedMedia = (_req: any, _payload: any, done: (err?: any) => void) => {
+    const err: any = new Error('Unsupported media type');
+    err.statusCode = 415;
+    err.code = 'FST_ERR_CTP_INVALID_MEDIA_TYPE';
+    done(err);
+  };
+  app.addContentTypeParser('*', unsupportedMedia);
+  app.addContentTypeParser('text/plain', unsupportedMedia);
+
   app.get('/health', async (_req, reply) => {
     await pool.query('SELECT 1');
     return reply.send({ status: 'ok' });
