@@ -9,13 +9,13 @@
 | run_start | 17:19 ET |
 | Cards | C1 token + C2 + C3 + C4 |
 | Session | s1 |
-| Step | 4 scaffold (J1) |
+| Step | 5 (J2 auth) |
 | Gate | G1 PASS |
-| Job | J1 scaffold / T1 |
+| Job | J2 auth / T1 |
 | Timebox | —' / —' |
 | Next fixed time | n/a in simulation (event-day fixed times do not apply); G2 after the base spec is green |
 | Open escalations | none |
-| Last green commit | 45df7ab |
+| Last green commit | 9837147 |
 | External AI | allowed (Felix confirmed 17:17 ET) |
 | Muse API | OFF (no key; not a failure) |
 | Gemini API | ON via connector (model gemini-flash-latest; gemini-2.5-flash:generateContent 404s) |
@@ -31,3 +31,4 @@
 | Time ET | What was wrong | What changed |
 |---|---|---|
 | 17:27 | `plan.md` §2 omitted `classes.confirmed_count`, yet I1/I3 relied on it; R3 mapped to I8 (UUID) instead of a future-date invariant; CAPACITY §4 argon2 target blank, two timeouts underived | Architect review (Gemini, 3 findings): column added, I12 + X21 added, argon2 target + derivations filled (D-15/16/17) |
+| 17:31 | `runMigrations` used `join(__dirname, '..', 'migrations')` — wrong under compiled `dist/` (ENOENT, server would not start) | Path is now `join(process.cwd(), 'api', 'migrations')` — correct in tsx dev, dist, and Docker |

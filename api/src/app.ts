@@ -1,0 +1,109 @@
+import Fastify, { type FastifyInstance } from 'fastify';
+import swagger from '@fastify/swagger';
+import { config } from './config.js';
+import { pool } from './db.js';
+import { mapError } from './errors.js';
+
+/** Routes that require auth (J2 adds the auth hook). The oversize-body hook skips
+ *  them when no Authorization header is present, so the auth hook answers 401
+ *  first (D8, D-19). Everywhere else the hook drains the body and answers 413. */
+function isProtected(req: { method: string; url: string }): boolean {
+  const url = req.url.split('?')[0];
+  if (req.method === 'POST' && url.startsWith('/classes')) return true;
+  if (url === '/bookings' || url.startsWith('/bookings/')) return true;
+  return false;
+}
+
+export async function buildApp(): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger: process.env.NODE_ENV === 'test' || process.env.VITEST ? false : true,
+    bodyLimit: config.bodyLimit,
+    requestTimeout: config.requestTimeout,
+    connectionTimeout: config.requestTimeout,
+    http: { headersTimeout: config.headersTimeout, connectionsCheckingInterval: config.connectionsCheckingInterval },
+    maxParamLength: config.maxParamLength,
+    frameworkErrors: (err, _req, reply: any) => {
+      const tooLong = (err as { code?: string }).code === 'FST_ERR_MAX_PARAM_LENGTH';
+      reply.status(tooLong ? 404 : 400).send({
+        error: tooLong ? 'NOT_FOUND' : 'VALIDATION',
+        message: tooLong ? 'Not found' : 'Bad request',
+      });
+    },
+    ajv: { customOptions: { coerceTypes: false, removeAdditional: false, allErrors: false } },
+  });
+
+  // Register swagger before every route, /health included, so OpenAPI lists every path.
+  await app.register(swagger, {
+    openapi: { info: { title: 'FitClass Booking API', version: '1.0.0' } },
+  });
+
+  // Oversize declared body: consume it (bounded) before answering, so the client
+  // finishes sending and reliably reads the 413 instead of a reset socket.
+  app.addHook('onRequest', async (req, reply) => {
+    if (isProtected(req) && !req.headers.authorization) return; // auth answers 401 first (D8)
+    const len = Number(req.headers['content-length']);
+    if (!Number.isFinite(len) || len <= config.bodyLimit) return;
+    if (len <= config.drainLimit) {
+      let stalled = false;
+      await new Promise<void>((resolve) => {
+        let timer: NodeJS.Timeout;
+        const arm = () => {
+          clearTimeout(timer);
+          timer = setTimeout(() => { stalled = true; resolve(); }, config.drainStallMs);
+        };
+        const done = () => { clearTimeout(timer); resolve(); };
+        req.raw.on('data', arm);
+        req.raw.on('end', done);
+        req.raw.on('error', done);
+        req.raw.on('close', done);
+        arm();
+        req.raw.resume();
+      });
+      if (stalled) {
+        reply.header('connection', 'close');
+        reply.raw.once('finish', () => req.raw.destroy());
+        return reply.status(413).send({ error: 'VALIDATION', message: 'Body too large' });
+      }
+    }
+    reply.header('connection', 'close');
+    return reply.status(413).send({ error: 'VALIDATION', message: 'Body too large' });
+  });
+
+  // Chunked oversize bodies have no Content-Length, so the hook above cannot see
+  // them. Fastify rejects at bodyLimit; drain the rest (bounded) before replying 413
+  // so the client reads it instead of a reset.
+  const drainRest = (raw: import('node:http').IncomingMessage) =>
+    new Promise<void>((resolve) => {
+      if (raw.complete || raw.destroyed) return resolve();
+      let seen = 0;
+      let timer: NodeJS.Timeout;
+      const done = () => { clearTimeout(timer); resolve(); };
+      const arm = () => { clearTimeout(timer); timer = setTimeout(done, config.drainStallMs); };
+      raw.on('data', (d: Buffer) => { seen += d.length; if (seen > config.drainLimit) done(); else arm(); });
+      raw.on('end', done);
+      raw.on('error', done);
+      raw.on('close', done);
+      arm();
+      raw.resume();
+    });
+
+  app.setErrorHandler(async (err, req, reply) => {
+    const m = mapError(err);
+    if (m.status === 413 && !req.raw.complete) {
+      reply.header('connection', 'close');
+      await drainRest(req.raw);
+    }
+    if (m.status === 500) req.log.error({ err }, 'unhandled error');
+    reply.status(m.status).send({ error: m.code, message: m.message });
+  });
+  app.setNotFoundHandler((_req, reply) => {
+    reply.status(404).send({ error: 'NOT_FOUND', message: 'Not found' });
+  });
+
+  app.get('/health', async (_req, reply) => {
+    await pool.query('SELECT 1');
+    return reply.send({ status: 'ok' });
+  });
+
+  return app;
+}

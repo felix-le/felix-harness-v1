@@ -31,6 +31,7 @@ Every gate decision, every default used without an answer, and everything we cho
 | D-16 | 17:27 | `classes.confirmed_count` column added to the data model; book/cancel transactions spelled out (conditional UPDATE + INSERT / decrement in the same txn) | Architect review finding 1 (Gemini) | G1 | default |
 | D-17 | 17:27 | Invariant I12 (`starts_at` must be in the future at creation → 400) + attack case X21; R3 now maps to I12 | Architect review finding 2 (Gemini) | G1 | default |
 | D-N6 | 17:27 | Gemini `generateContent` on model `gemini-2.5-flash` returns 404; model `gemini-flash-latest` works (verified: architect review returned 3 findings) | Retry with another model, per the human's standing approval | G1 | default |
+| D-19 | 17:33 | Oversize body + bad token → 413 (only the no-token case is 401-first per D8); the drain hook skips protected routes without an Authorization header so auth answers 401 first | D8 covers only the no-token case; the hook needs the header check to keep both behaviours | J1 | default |
 
 Human overrides of a judge decision after a gate are recorded here too.
 

@@ -7,7 +7,71 @@
 //
 // Do not copy another spec's values. The two blocks at the end are EXAMPLES only.
 
-import { api, setErrorShape, type Res } from "./helpers.ts";
+import { api, setErrorShape, uniqueEmail, type Res } from "./helpers.ts";
+
+/** Lazy setup for the contention probe: one capacity-1 class, created once. */
+let contentionSetup: Promise<{ classId: string }> | null = null;
+async function getContentionClass(): Promise<string> {
+  if (!contentionSetup) {
+    contentionSetup = (async () => {
+      const token = await getToken();
+      const startsAt = new Date(Date.now() + 3600_000).toISOString();
+      const created = await api(
+        "POST",
+        "/classes",
+        { title: "Contention probe class", description: "framework kit", capacity: 1, starts_at: startsAt, duration_minutes: 60, price_cents: 0 },
+        { token },
+      );
+      if (created.status !== 201) throw new Error(`contention setup: class create -> ${created.status} ${created.text}`);
+      return { classId: created.body.id as string };
+    })();
+  }
+  return (await contentionSetup).classId;
+}
+
+async function getToken(): Promise<string> {
+  const email = uniqueEmail("fw");
+  const password = "secret123";
+  const reg = await api("POST", "/auth/register", { email, password, name: "Framework" });
+  if (reg.status !== 201) throw new Error(`getToken: register -> ${reg.status} ${reg.text}`);
+  const login = await api("POST", "/auth/login", { email, password });
+  if (login.status !== 200 || !login.body?.token) throw new Error(`getToken: login -> ${login.status} ${login.text}`);
+  return login.body.token as string;
+}
+
+export const PROFILE: ApiProfile | null = {
+  prefix: "",
+  idType: "uuid",
+  missingId: "00000000-0000-4000-8000-000000000000",
+  badId: "not-a-uuid",
+  auth: "bearer",
+  idRoute: "/classes/:id",
+  postRoute: "/classes",
+  nulProbe: {
+    method: "POST",
+    path: "/classes",
+    body: {
+      title: "A\u0000B",
+      description: "nul probe",
+      capacity: 10,
+      starts_at: new Date(Date.now() + 3600_000).toISOString(),
+      duration_minutes: 60,
+      price_cents: 100,
+    },
+    auth: true,
+  },
+  getToken,
+  errorCode: (body: any) => (typeof body?.error === "string" ? body.error : undefined),
+  idRouteMethods: [],
+  contended: {
+    n: 50,
+    run: async (i: number): Promise<Res> => {
+      const classId = await getContentionClass();
+      const token = await getToken();
+      return api("POST", `/classes/${classId}/book`, undefined, { token });
+    },
+  },
+};
 
 export type ApiProfile = {
   /** Path prefix of the day's API: "" or "/api" (CONTRACT). Unknown-route probes use it. */

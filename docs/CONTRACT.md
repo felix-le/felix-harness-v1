@@ -21,6 +21,8 @@ Check order: 401 → 400 → 404 → 409 / 422. Inside `POST /classes/:id/book`,
 
 Unknown route → 404 `NOT_FOUND`, JSON body, never HTML. Unknown body fields are ignored, never stored. Response fields are exactly the fields the spec lists; add none.
 
+Non-spec statuses (framework only, never in the spec's list): 413/415 → `VALIDATION`, 500 → `INTERNAL`, 503 → `SERVICE_UNAVAILABLE`.
+
 ## Ambiguities resolved
 | Id | Question | Decision | Gate |
 |---|---|---|---|
