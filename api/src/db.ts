@@ -1,8 +1,12 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Pool, type PoolClient } from 'pg';
+import { Pool, types, type PoolClient } from 'pg';
 import { config } from './config.js';
 import { unavailable } from './errors.js';
+
+// BIGINT (int8) parses to a JS number (inputs are capped at 2^53-1 by schema,
+// so no precision is lost). Without this, pg returns BIGINT as a string.
+types.setTypeParser(types.builtins.INT8, (value: string) => parseInt(value, 10));
 
 export const pool = new Pool({
   connectionString: config.databaseUrl,

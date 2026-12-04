@@ -34,6 +34,7 @@ Every gate decision, every default used without an answer, and everything we cho
 | D-19 | 17:33 | Oversize body + bad token → 413 (only the no-token case is 401-first per D8); the drain hook skips protected routes without an Authorization header so auth answers 401 first | D8 covers only the no-token case; the hook needs the header check to keep both behaviours | J1 | default |
 | D-20 | 17:38 | Email uniqueness is case-insensitive: register + login normalize to lowercase | C1 attack case (duplicate registration, case variants → 409) | J2 | default |
 | D-21 | 17:38 | PROFILE `idRoute` changed `/classes/:id` → `/bookings/:id` (kit token cases need an auth-required idRoute). HARNESS FINDING: the kit's enumeration + long-id tests expect 404 for wrong-format ids, but the spec mandates 400 for malformed uuids — 4 kit tests will fail at G3 against a spec-correct app | SPEC wins per JUDGE-RULES priority #1; recorded, not hidden | J2 | default |
+| D-22 | 17:41 | `capacity` capped at 2^31−1 by schema (INT column); a bigger value → 400, never a 500 from overflow | C2 attack case (past the number limit → 4xx, data unchanged) | J3 | default |
 
 Human overrides of a judge decision after a gate are recorded here too.
 
