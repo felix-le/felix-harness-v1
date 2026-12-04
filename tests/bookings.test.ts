@@ -1,0 +1,177 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { buildApp } from '../api/src/app.js';
+import { pool, runMigrations } from '../api/src/db.js';
+
+const uniqueEmail = (prefix = 'u') =>
+  `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}@example.test`;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+describe('J5 bookings', () => {
+  let app: Awaited<ReturnType<typeof buildApp>>;
+
+  beforeAll(async () => {
+    await runMigrations();
+    app = await buildApp();
+  });
+
+  afterAll(async () => {
+    await app.close();
+    await pool.end();
+  });
+
+  const makeUser = async () => {
+    const email = uniqueEmail('bk5');
+    const res = await app.inject({ method: 'POST', url: '/auth/register', payload: { email, password: 'secret123', name: 'B' } });
+    const userId = res.json().user.id as string;
+    return { token: app.jwt.sign({ sub: userId }, { expiresIn: '24h' }), userId };
+  };
+
+  const makeClass = async (token: string, capacity = 2, startsAt = '2028-09-01T09:00:00.000Z') => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/classes',
+      payload: { title: 'Bookable', capacity, starts_at: startsAt, duration_minutes: 60, price_cents: 100 },
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(res.statusCode).toBe(201);
+    return res.json().id as string;
+  };
+
+  const book = async (classId: string, token: string) => {
+    const res = await app.inject({
+      method: 'POST',
+      url: `/classes/${classId}/book`,
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(res.statusCode).toBe(201);
+    return res.json().id as string;
+  };
+
+  const cancel = (bookingId: string, token?: string) =>
+    app.inject({
+      method: 'DELETE',
+      url: `/bookings/${bookingId}`,
+      headers: token ? { authorization: `Bearer ${token}` } : {},
+    });
+
+  it('list shows only my bookings, newest first (X3)', async () => {
+    const a = await makeUser();
+    const b = await makeUser();
+    const c1 = await makeClass(a.token);
+    const c2 = await makeClass(a.token, 2, '2028-09-01T11:00:00.000Z');
+    const bk1 = await book(c1, a.token);
+    await sleep(10);
+    const bk2 = await book(c2, a.token);
+    await book(c1, b.token);
+    const res = await app.inject({ method: 'GET', url: '/bookings', headers: { authorization: `Bearer ${a.token}` } });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.total).toBe(2);
+    expect(body.items).toHaveLength(2);
+    expect(body.items[0].id).toBe(bk2);
+    expect(body.items[1].id).toBe(bk1);
+    expect(body.items.every((x: any) => x.user_id === a.userId)).toBe(true);
+  });
+
+  it('list pagination + status filter; bad status -> 400 (D4)', async () => {
+    const a = await makeUser();
+    const c1 = await makeClass(a.token);
+    const c2 = await makeClass(a.token, 2, '2028-09-01T11:00:00.000Z');
+    const bk1 = await book(c1, a.token);
+    await sleep(10);
+    await book(c2, a.token);
+    const cancelled = await cancel(bk1, a.token);
+    expect(cancelled.statusCode).toBe(200);
+    const auth = { authorization: `Bearer ${a.token}` };
+    const all = await app.inject({ method: 'GET', url: '/bookings', headers: auth });
+    expect(all.json().total).toBe(2);
+    const conf = await app.inject({ method: 'GET', url: '/bookings?status=CONFIRMED', headers: auth });
+    expect(conf.json().total).toBe(1);
+    const canc = await app.inject({ method: 'GET', url: '/bookings?status=CANCELLED', headers: auth });
+    expect(canc.json().total).toBe(1);
+    expect(canc.json().items[0].id).toBe(bk1);
+    const page1 = await app.inject({ method: 'GET', url: '/bookings?page=1&limit=1', headers: auth });
+    expect(page1.json().items).toHaveLength(1);
+    expect(page1.json().total).toBe(2);
+    const page2 = await app.inject({ method: 'GET', url: '/bookings?page=2&limit=1', headers: auth });
+    expect(page2.json().items).toHaveLength(1);
+    expect(page2.json().items[0].id).not.toBe(page1.json().items[0].id);
+    expect((await app.inject({ method: 'GET', url: '/bookings?status=BOGUS', headers: auth })).statusCode).toBe(400);
+    expect((await app.inject({ method: 'GET', url: '/bookings?page=0', headers: auth })).statusCode).toBe(400);
+    expect((await app.inject({ method: 'GET', url: '/bookings' })).statusCode).toBe(401);
+  });
+
+  it('get own -> 200; other user\'s -> 404, never 403 (X4)', async () => {
+    const a = await makeUser();
+    const b = await makeUser();
+    const classId = await makeClass(a.token);
+    const bk = await book(classId, a.token);
+    const own = await app.inject({ method: 'GET', url: `/bookings/${bk}`, headers: { authorization: `Bearer ${a.token}` } });
+    expect(own.statusCode).toBe(200);
+    expect(own.json().id).toBe(bk);
+    const other = await app.inject({ method: 'GET', url: `/bookings/${bk}`, headers: { authorization: `Bearer ${b.token}` } });
+    expect(other.statusCode).toBe(404);
+    expect(other.json().error).toBe('NOT_FOUND');
+    expect((await app.inject({ method: 'GET', url: '/bookings/00000000-0000-4000-8000-000000000000', headers: { authorization: `Bearer ${a.token}` } })).statusCode).toBe(404);
+    const bad = await app.inject({ method: 'GET', url: '/bookings/not-a-uuid', headers: { authorization: `Bearer ${a.token}` } });
+    expect(bad.statusCode).toBe(400);
+    expect((await app.inject({ method: 'GET', url: `/bookings/${bk}` })).statusCode).toBe(401);
+  });
+
+  it('cancel -> 200 CANCELLED, frees the spot; cancel again -> 409 ALREADY_CANCELLED', async () => {
+    const a = await makeUser();
+    const classId = await makeClass(a.token, 1);
+    const bk = await book(classId, a.token);
+    const before = await app.inject({ method: 'GET', url: `/classes/${classId}` });
+    expect(before.json().confirmed_count).toBe(1);
+    const res = await cancel(bk, a.token);
+    expect(res.statusCode).toBe(200);
+    expect(res.json().status).toBe('CANCELLED');
+    const after = await app.inject({ method: 'GET', url: `/classes/${classId}` });
+    expect(after.json().confirmed_count).toBe(0);
+    expect(after.json().spots_left).toBe(1);
+    const again = await cancel(bk, a.token);
+    expect(again.statusCode).toBe(409);
+    expect(again.json().error).toBe('ALREADY_CANCELLED');
+  });
+
+  it('cancel another user\'s booking -> 404 (X5); unknown -> 404; malformed -> 400; no token -> 401', async () => {
+    const a = await makeUser();
+    const b = await makeUser();
+    const classId = await makeClass(a.token);
+    const bk = await book(classId, a.token);
+    const other = await cancel(bk, b.token);
+    expect(other.statusCode).toBe(404);
+    expect(other.json().error).toBe('NOT_FOUND');
+    expect((await cancel('00000000-0000-4000-8000-000000000000', a.token)).statusCode).toBe(404);
+    const bad = await cancel('not-a-uuid', a.token);
+    expect(bad.statusCode).toBe(400);
+    expect((await cancel(bk)).statusCode).toBe(401);
+  });
+
+  it('cancel a started class -> 409 CLASS_STARTED', async () => {
+    const a = await makeUser();
+    const classId = await makeClass(a.token);
+    const bk = await book(classId, a.token);
+    await pool.query("UPDATE classes SET starts_at = now() - interval '1 hour' WHERE id = $1", [classId]);
+    const res = await cancel(bk, a.token);
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error).toBe('CLASS_STARTED');
+  });
+
+  it('cancel frees the spot: another user can book after (X6); same user can re-book after cancelling', async () => {
+    const a = await makeUser();
+    const b = await makeUser();
+    const classId = await makeClass(a.token, 1);
+    const bkA = await book(classId, a.token);
+    const full = await app.inject({ method: 'POST', url: `/classes/${classId}/book`, headers: { authorization: `Bearer ${b.token}` } });
+    expect(full.statusCode).toBe(409);
+    expect((await cancel(bkA, a.token)).statusCode).toBe(200);
+    const rebook = await app.inject({ method: 'POST', url: `/classes/${classId}/book`, headers: { authorization: `Bearer ${b.token}` } });
+    expect(rebook.statusCode).toBe(201);
+    const bkB = rebook.json().id as string;
+    expect((await cancel(bkB, b.token)).statusCode).toBe(200);
+    const again = await app.inject({ method: 'POST', url: `/classes/${classId}/book`, headers: { authorization: `Bearer ${a.token}` } });
+    expect(again.statusCode).toBe(201);
+  });
+});

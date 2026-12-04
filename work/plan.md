@@ -106,7 +106,7 @@ Book transaction (one DB transaction): `UPDATE classes SET confirmed_count = con
 | J2 auth | T1 | `api/src/routes/auth.ts`, `api/src/auth.ts`, `api/migrations/002_users.sql`, `tests/auth.test.ts`, `api/src/app.ts` (jwt plugin registration + `authenticate` decorator only) | test-breaker + security-breaker | J1 |
 | J3 classes | T1 | `api/src/routes/classes.ts`, `api/src/validate.ts` (shared query/id helpers), `api/migrations/003_classes.sql`, `tests/classes.test.ts`, `api/src/app.ts` (register classesRoutes only), `api/src/db.ts` (INT8 → number parser only) | test-breaker + security-breaker | J1 |
 | J4 book | T1 | `api/src/routes/book.ts`, `api/migrations/004_bookings.sql`, `tests/book.test.ts`, `api/src/errors.ts` (CLASS_STARTED / CLASS_FULL / ALREADY_BOOKED helpers), `api/src/app.ts` (register bookRoutes only) | test-breaker + security-breaker (race X1) | J2, J3 |
-| J5 bookings | T1 | `api/src/routes/bookings.ts`, `tests/bookings.test.ts` | test-breaker + security-breaker | J4 |
+| J5 bookings | T1 | `api/src/routes/bookings.ts`, `tests/bookings.test.ts`, `api/src/errors.ts` (ALREADY_CANCELLED helper), `api/src/app.ts` (register bookingsRoutes only) | test-breaker + security-breaker | J4 |
 | J6 framework/edge | T1 | `api/src/*` (validation + error order only), `tests/edge.test.ts` | test-breaker + security-breaker | J2–J5 |
 | J7 openapi + docs | T2 | `docs/openapi.json`, `README.md` (API table) | doc-reviewer (one combined run) | J2–J6 |
 

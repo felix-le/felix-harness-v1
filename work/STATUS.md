@@ -9,13 +9,13 @@
 | run_start | 17:19 ET |
 | Cards | C1 token + C2 + C3 + C4 |
 | Session | s1 |
-| Step | 5 (J5 bookings) |
+| Step | 5 (J6 framework/edge) |
 | Gate | G1 PASS |
-| Job | J5 bookings / T1 |
+| Job | J6 framework/edge / T1 |
 | Timebox | —' / —' |
 | Next fixed time | n/a in simulation (event-day fixed times do not apply); G2 after the base spec is green |
 | Open escalations | none |
-| Last green commit | 4b71291 |
+| Last green commit | 7feeec1 |
 | External AI | allowed (Felix confirmed 17:17 ET) |
 | Muse API | OFF (no key; not a failure) |
 | Gemini API | ON via connector (model gemini-flash-latest; gemini-2.5-flash:generateContent 404s) |

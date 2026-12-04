@@ -8,9 +8,10 @@ export const notFound = (m = 'Not found') => new AppError(404, 'NOT_FOUND', m);
 export const validation = (m = 'Invalid request') => new AppError(400, 'VALIDATION', m);
 export const unauthorized = (m = 'Unauthorized') => new AppError(401, 'UNAUTHENTICATED', m);
 export const conflict = (m = 'Conflict') => new AppError(409, 'CONFLICT', m);
-export const classStarted = (m = 'Class has started') => new AppError(422, 'CLASS_STARTED', m);
+export const classStarted = (statusCode = 422, m = 'Class has started') => new AppError(statusCode, 'CLASS_STARTED', m);
 export const classFull = (m = 'Class is full') => new AppError(409, 'CLASS_FULL', m);
 export const alreadyBooked = (m = 'Already booked') => new AppError(409, 'ALREADY_BOOKED', m);
+export const alreadyCancelled = (m = 'Already cancelled') => new AppError(409, 'ALREADY_CANCELLED', m);
 export const unavailable = (m = 'Service unavailable') => new AppError(503, 'SERVICE_UNAVAILABLE', m);
 
 /** Map any thrown value to { status, code, message }. */
