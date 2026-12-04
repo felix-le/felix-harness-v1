@@ -34,4 +34,4 @@
 | 17:31 | `runMigrations` used `join(__dirname, '..', 'migrations')` — wrong under compiled `dist/` (ENOENT, server would not start) | Path is now `join(process.cwd(), 'api', 'migrations')` — correct in tsx dev, dist, and Docker |
 
 ## Handover (user order 18:35 ET)
-After the run finishes (twist + G2 + G3 + final report): create `reports/` at the repo root with COPIES of all reports + an index README linking every number to its real data (source file + commit SHA), so Felix can feed it to an AI to read and reverse-engineer/upgrade the old harness. Then push to GitHub.
+After the run finishes (twist + G2 + G3 + final report): create `reports/` at the repo root with COPIES of all reports + an index README linking every number to its real data (source file + commit SHA), so Felix can feed it to an AI to read and reverse-engineer/upgrade the old harness. All reports in English (user order 18:37 ET — including the final report). Then push to GitHub.
