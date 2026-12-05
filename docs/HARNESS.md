@@ -80,6 +80,16 @@ Filled in step 8 from `work/breaks/break-*.md`; the doc-reviewer checks it.
 
 | Defect | Found by (agent, job) | Fix job | Proving test |
 |---|---|---|---|
+| `cancelled_at` missing: spec §2/§4.8 requires it, migration 004 had no column, `bookingRow` omitted it, I5's check SQL referenced a nonexistent column | doc-reviewer, J7 | fix F1 (`60c74a8`, migration 005, 004 untouched) | Cancel → `cancelled_at` set; CONFIRMED → null in book/get/list; suite 46/46 |
+| `runMigrations` wrong path (`join(__dirname, '..', 'migrations')` fails under compiled `dist/`) | maker, J1 | in-job fix | Smoke tests; server starts from `dist/` |
+| `app.jwt.verify` treated as async in tests | maker, J2 | in-job fix (sync `expect(() => ...).toThrow()`) | `tests/auth.test.ts` 13/13 |
+| Auth header const froze `Bearer undefined` | maker, J3 (recurred in J6) | in-job fix (build headers per call) | `tests/classes.test.ts` 22/22 |
+| `CLASS_STARTED` hardcoded 422, cancel needs 409 | maker, J5 | in-job fix (`classStarted(statusCode = 422)`) | `tests/bookings.test.ts` 37/37 |
+| Fastify 5 parses `text/plain` as raw string → 400 instead of 415 | breaker, J6 (X15) | in-job fix (explicit `text/plain` + `'*'` parsers) | `tests/edge.test.ts` X15; suite 45/45 |
+| Framework kit never collected: `breaker-tests/routes.ts` carried two `export const PROFILE` declarations since J1 | breaker, twist records (D-24) | fix D-24 (`78fe028`, delete stale `= null`) | Kit collects and runs: 11/17 (step 7) |
+| Kit expects 404 for malformed uuids; spec mandates 400 (D-21/D-23) | test-breaker, J1 (recorded, verified at step 7) | none — SPEC wins, documented | Kit long-id + enumeration tests fail with 400 `VALIDATION` (expected); maker X11/X18 pass |
+| Kit contention probe 503s: 50 parallel fresh registrations (argon2id) on 1.5 CPUs (D-25) | breaker, step 7 | none — probe-design issue, documented | Spec race X1 passes (1×201 + 49×409); G3 race re-proved |
+| Kit NUL test flaky at the 10s timeout (D-26) | breaker, step 7 | none — flake, recorded once | Passes in 492ms in isolation on a quiet machine |
 
 ## 5. Where to look
 | Question | File |

@@ -68,7 +68,26 @@ const ERRORS: Record<string, [number, string, string][]> = {
     [401, 'UNAUTHENTICATED', 'Missing or invalid token'],
     [404, 'NOT_FOUND', 'Unknown booking, or another user’s booking'],
     [409, 'ALREADY_CANCELLED', 'Booking already cancelled'],
-    [409, 'CLASS_STARTED', 'Class already started'],
+    [409, 'CANCELLATION_CLOSED', 'Within 60 minutes of start, or class already started (twist §2 supersedes CLASS_STARTED for cancel)'],
+  ],
+  'post /classes/{id}/waitlist': [
+    [400, 'VALIDATION', 'Malformed uuid'],
+    [401, 'UNAUTHENTICATED', 'Missing or invalid token'],
+    [404, 'NOT_FOUND', 'Unknown class'],
+    [409, 'SPOT_AVAILABLE', 'A spot is free — book instead of joining'],
+    [409, 'ALREADY_WAITLISTED', 'Already on this class’s waitlist'],
+    [409, 'ALREADY_BOOKED', 'Already confirmed for this class (D-T1)'],
+    [422, 'CLASS_STARTED', 'Class already started'],
+  ],
+  'get /classes/{id}/waitlist': [
+    [400, 'VALIDATION', 'Malformed uuid'],
+    [401, 'UNAUTHENTICATED', 'Missing or invalid token'],
+    [404, 'NOT_FOUND', 'Unknown class'],
+  ],
+  'delete /classes/{id}/waitlist': [
+    [400, 'VALIDATION', 'Malformed uuid'],
+    [401, 'UNAUTHENTICATED', 'Missing or invalid token'],
+    [404, 'NOT_FOUND', 'Unknown class, or not on the waitlist'],
   ],
 };
 
@@ -77,6 +96,9 @@ const ERRORS: Record<string, [number, string, string][]> = {
 const PROTECTED = new Set([
   'post /classes',
   'post /classes/{id}/book',
+  'post /classes/{id}/waitlist',
+  'get /classes/{id}/waitlist',
+  'delete /classes/{id}/waitlist',
   'get /bookings',
   'get /bookings/{id}',
   'delete /bookings/{id}',
@@ -84,7 +106,7 @@ const PROTECTED = new Set([
 
 // POSTs that return 201 (the plugin defaults every response to 200 because
 // the routes declare no response schemas).
-const CREATED = new Set(['post /auth/register', 'post /classes', 'post /classes/{id}/book']);
+const CREATED = new Set(['post /auth/register', 'post /classes', 'post /classes/{id}/book', 'post /classes/{id}/waitlist']);
 
 async function main(): Promise<void> {
   await runMigrations();

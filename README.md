@@ -6,7 +6,7 @@ Booking API for fitness classes: register, log in, list classes, book a seat, an
 **Run:** `docker compose up` → API on http://localhost:8080 (`GET /health`).
 **Test:** `docker compose run --build --rm test` (unit/API) · `npm --prefix breaker-tests ci && npm --prefix breaker-tests test` (black-box, app must be running).
 
-> **Live status:** Twist 1 done (G2 PASS) · Last updated 19:15 ET · Last green commit `643d2f8` · 62/62 tests green
+> **Live status:** Step 7 done · Last updated 19:28 ET · Last green commit `78fe028` · Maker suite 62/62 green; framework kit 11/17 (4 known spec-vs-kit + 1 probe 503 + 1 flake, documented in [break-step7](work/breaks/break-step7.md))
 > This README is updated in real time during the run, at every job and gate boundary. Every number links to its source file.
 
 Built by Claude Code agents under a maker/breaker harness (harness 2.0.0): overview with the flow diagram and every agent: [docs/HARNESS-OVERVIEW.md](docs/HARNESS-OVERVIEW.md) · [harness.html](harness.html) · [beginning.html](beginning.html) · [docs/agents.html](docs/agents.html) · [docs/flow.html](docs/flow.html); details: [docs/HARNESS.md](docs/HARNESS.md).
@@ -22,8 +22,8 @@ You need only Docker (with Compose). No Node, no `.env`, no accounts, no other s
 1. Clone and enter the repo:
 
    ```bash
-   git clone <this repo>
-   cd <repo folder>
+   git clone https://github.com/felix-le/felix-harness-v1
+   cd felix-harness-v1
    ```
 
 2. Start everything with one command (builds the API + PostgreSQL, applies migrations):
@@ -66,26 +66,39 @@ You need only Docker (with Compose). No Node, no `.env`, no accounts, no other s
 
 ## Try it in 2 minutes
 
-<!-- Filled in step 8 by the docs maker from docs/CONTRACT.md (real paths, field names, error shape). 5–7 copy-paste calls: health → register → login (capture the token) → one authenticated create → one list/get → one error case. State the expected status and the key body fields for each. If the API has no auth (card C1 = none), skip register/login and say so. Use the credential header CONTRACT names for C1 (token → `Authorization: Bearer`; header mode → that header name; roles → also show one forbidden call, 403, as the error case). If the app is not running at review time, the item is NOT RUN with the reason, never passed. A fresh database is empty: say what the first call must be. The doc-reviewer RUNS every example (tier ran) and pastes the real outputs into work/reviews/doc-review-<n>.md. -->
+Run against a fresh database (empty, so the first call is register). All calls below were run 19:28 ET 2026-12-04 against the app on `http://localhost:8080` (native run; ids below are from that run — yours will differ, shapes and statuses will not).
 
 ```bash
-# 1. Health — expect 200
+# 1. Health — expect 200 {"status":"ok"}
 curl -s http://localhost:8080/health
+# {"status":"ok"}
 
-# 2. Register — expect <201/200> with <fields>
-curl -s -X POST http://localhost:8080/<register-path> -H 'content-type: application/json' -d '{<body>}'
+# 2. Register — expect 201, user object, never the password hash
+curl -s -X POST http://localhost:8080/auth/register -H 'content-type: application/json' -d '{"email":"demo@fitclass.example","password":"secret123","name":"Demo"}'
+# {"user":{"id":"7edb8cbb-2be5-487f-87d7-1f296ef9b1fa","email":"demo@fitclass.example","name":"Demo","created_at":"2026-12-05T00:28:36.209Z"}}
 
-# 3. Login and capture the token — expect <200> with <token field>
-TOKEN=$(curl -s -X POST http://localhost:8080/<login-path> -H 'content-type: application/json' -d '{<body>}' | <extract token>)
+# 3. Login and capture the token — expect 200 {"token":"..."}
+TOKEN=$(curl -s -X POST http://localhost:8080/auth/login -H 'content-type: application/json' -d '{"email":"demo@fitclass.example","password":"secret123"}' | sed -E 's/.*"token":"([^"]+)".*/\1/')
 
-# 4. Authenticated create — expect <201> with <fields>
-curl -s -X POST http://localhost:8080/<create-path> -H 'content-type: application/json' -H "<credential header from CONTRACT, e.g. Authorization: Bearer $TOKEN>" -d '{<body>}'
+# 4. Authenticated create — expect 201 with the class (confirmed_count 0)
+curl -s -X POST http://localhost:8080/classes -H 'content-type: application/json' -H "Authorization: Bearer $TOKEN" -d '{"title":"Morning Yoga","description":"60-minute flow","capacity":20,"starts_at":"2027-01-15T09:00:00.000Z","duration_minutes":60,"price_cents":1500}'
+# {"id":"f4ded5ff-36a6-4dac-93b1-37d14ae927b3","title":"Morning Yoga","description":"60-minute flow","capacity":20,"confirmed_count":0,"starts_at":"2027-01-15T09:00:00.000Z","duration_minutes":60,"price_cents":1500,"created_at":"2026-12-05T00:28:36.527Z"}
 
-# 5. List / get — expect <200> with <fields>
-curl -s http://localhost:8080/<list-path> -H "Authorization: Bearer $TOKEN"
+# 5. List classes — expect 200 {"items":[...],"page":1,"limit":20,"total":1} (fresh DB: just the class above)
+curl -s "http://localhost:8080/classes?limit=5"
 
-# 6. One error case — expect <4xx> with the CONTRACT error shape
-curl -s http://localhost:8080/<path-that-fails> -H "Authorization: Bearer $TOKEN"
+# 6. One class — expect 200 with confirmed_count and spots_left
+CID=$(curl -s "http://localhost:8080/classes?limit=1" | sed -E 's/.*"id":"([^"]+)".*/\1/')
+curl -s http://localhost:8080/classes/$CID
+# {"id":"f4ded5ff-36a6-4dac-93b1-37d14ae927b3","title":"Morning Yoga","description":"60-minute flow","capacity":20,"confirmed_count":0,"starts_at":"2027-01-15T09:00:00.000Z","duration_minutes":60,"price_cents":1500,"created_at":"2026-12-05T00:28:36.527Z","spots_left":20}
+
+# 7. One error case — register the same email again: expect 409 with the flat error shape
+curl -s -X POST http://localhost:8080/auth/register -H 'content-type: application/json' -d '{"email":"demo@fitclass.example","password":"secret123","name":"Demo"}'
+# {"error":"CONFLICT","message":"Email already registered"}
+
+# 8. Book a seat — expect 201 {"booking"} with status CONFIRMED and cancelled_at null
+curl -s -X POST http://localhost:8080/classes/$CID/book -H "Authorization: Bearer $TOKEN"
+# {"id":"00611b09-308c-40bf-810c-081f2fcd6338","user_id":"7edb8cbb-2be5-487f-87d7-1f296ef9b1fa","class_id":"f4ded5ff-36a6-4dac-93b1-37d14ae927b3","status":"CONFIRMED","created_at":"2026-12-05T00:28:36.825Z","cancelled_at":null}
 ```
 
 ## Architecture
@@ -111,28 +124,36 @@ Base URL `http://localhost:8080`. All responses are JSON. Authenticated requests
 | GET | `/classes` | List classes, `starts_at` asc | none; `?page` (default 1), `?limit` (default 20, max 100), `?date=YYYY-MM-DD` (UTC) | 200 `{items, page, limit, total}` | 400 |
 | GET | `/classes/:id` | One class | none; uuid | 200 class + `confirmed_count` + `spots_left` | 400 (malformed uuid); 404 |
 | POST | `/classes/:id/book` | Book a seat | Bearer; rule order 404 → 422 `CLASS_STARTED` → 409 `CLASS_FULL` → 409 `ALREADY_BOOKED` | 201 `{booking}` with status `CONFIRMED` | 401; 400; 404; 422; 409 |
+| POST | `/classes/:id/waitlist` | Join the waitlist (twist 1) | Bearer; rule order 404 → 422 `CLASS_STARTED` → 409 `SPOT_AVAILABLE` → 409 `ALREADY_WAITLISTED` → 409 `ALREADY_BOOKED` | 201 `{entry}` with `position` (1, 2, 3…) | 401; 400; 404; 422; 409 |
+| GET | `/classes/:id/waitlist` | Waitlist, `position` asc | Bearer; `?page`, `?limit` | 200 `{items, page, limit, total}` | 401; 400; 404 |
+| DELETE | `/classes/:id/waitlist` | Leave the waitlist; positions compact | Bearer; uuid | 200 `{entry}` (removed entry) | 401; 400; 404 |
 | GET | `/bookings` | Your bookings, newest first | Bearer; `?page`, `?limit`, `?status=CONFIRMED\|CANCELLED` | 200 `{items, page, limit, total}` | 401; 400 |
 | GET | `/bookings/:id` | One of your bookings | Bearer; uuid (another user's → 404, never 403) | 200 `{booking}` | 401; 400; 404 |
-| DELETE | `/bookings/:id` | Cancel your booking; the spot is freed | Bearer; uuid | 200 `{booking}` with status `CANCELLED` and `cancelled_at` set | 401; 400; 404; 409 `ALREADY_CANCELLED` / `CLASS_STARTED` |
+| DELETE | `/bookings/:id` | Cancel your booking; the spot is freed (or auto-promotes the earliest waitlisted user) | Bearer; uuid | 200 `{booking}` with status `CANCELLED` and `cancelled_at` set | 401; 400; 404; 409 `ALREADY_CANCELLED` / `CANCELLATION_CLOSED` |
 
 ## How this was built
 
-<!-- Filled in step 8 by the docs maker from the log, git log and work/checks.md. Real numbers of THIS run only; the doc-reviewer checks each number against its source. The Live status block at the top is updated at every job/gate boundary (scribe rhythm, same as STATUS); this table is the final record. -->
-
 | Time ET | Step | Result |
 |---|---|---|
-| <time> | Spec intake | `work/spec.md` saved, <n> requirements, <n> ambiguities |
-| <time> | G1 design gate | Cards <C1 mode + Cx>, <n> jobs, <n> review points, <n> escalations |
-| <time> | Build jobs | <n> jobs (<n> T1) merged, last green commit `<sha>` |
-| <time> | Breakers | <n> defects found, <n> fixed |
-| <time> | Twist + G2 | <one line: what changed> (or "no twist") |
-| <time> | G3 submit | Tests <pass>/<fail>/<skipped>, tag `submission` |
+| 17:18 | Preflight | READY (native-run deviation: containers cannot start on this VM); hook selftest 11/11 PASS — [preflight log](work/logs/20261204-1718_preflight.md) |
+| 17:18–17:21 | Spec intake | `work/spec.md` saved (sha256 `4d7074e1…`), 20 requirements (R1–R20), 10 ambiguities (A1–A10) |
+| 17:21–17:28 | G1 design gate | Cards C1 bearer-JWT + C2 + C3 + C4; 7 jobs (6 T1 + 1 T2); architect review 3 findings, all applied; judge 1 challenge, 0 escalations — [gate-G1](work/gates/gate-G1.md) |
+| 17:29–18:40 | Build jobs | 8 jobs merged (J1–J7 + fix F1); last green commit `60c74a8`; suite 46/46 green |
+| 18:35–18:40 | Breakers (J7 doc-review) | 1 real defect found: `cancelled_at` missing (spec §2/§4.8) — fixed by F1, new migration 005 |
+| 18:56–19:15 | Twist + G2 | Waitlist (R21–R23) + auto-promotion (R24) + 60-min cancellation window (R25); G2 PASS 19:06, 0 escalations; TW1 `47d072f` + TW2 `643d2f8`; suite 62/62 — [TWIST-LOG](docs/TWIST-LOG.md) |
+| 19:19–19:20 | Fix D-24 | Framework-kit PROFILE declared twice → kit never collected; fixed by deleting the stale `= null` (`78fe028`) |
+| 19:22–19:24 | Step 7 full break | Maker suite 62/62 green; framework kit 11/17 (4 known spec-vs-kit 400-vs-404 + 1 probe-design 503 + 1 NUL flake, all documented) — [break-step7](work/breaks/break-step7.md) |
+| 19:28– | Step 8 docs | OpenAPI regenerated (9 paths, 13 operations, incl. 3 waitlist endpoints); README walkthrough run for real — this table |
+| (pending) | G3 submit | Tests <pass>/<fail>/<skipped>, tag `submission` — filled after G3 |
 
 Step by step with links to the evidence: [docs/TIMELINE.md](docs/TIMELINE.md). Defects found and fixed: [docs/HARNESS.md](docs/HARNESS.md) §4b.
 
 ## Honest limits
 
-- <limit> — <why> (full list: [docs/HARNESS.md](docs/HARNESS.md) §4)
+- Docker is not verified on this VM — containers cannot start here (runc `setns` blocked), so the app was run natively (Node + local PostgreSQL 16, same port 8080). `docker-compose.yml` ships from the scaffold recipe and is untested in this run. (Full list: [docs/HARNESS.md](docs/HARNESS.md) §4)
+- The framework kit's DB-stop test was not run — it needs `docker compose stop/start db`.
+- The kit's contention probe 503s under 50 parallel fresh registrations on this VM's 1.5 CPUs (see D-25); the spec's own 50-parallel-book race passes.
+- Load numbers (CAPACITY §4) are measured on this VM, not on a judge machine.
 
 ## Docs
 
