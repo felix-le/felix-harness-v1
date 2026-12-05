@@ -1,0 +1,54 @@
+### Findings
+
+#### 1. README
+- **Problem:** Stale placeholder tag in submit row.
+- **Evidence:** Table row `| (pending) | G3 submit | Tests <pass>/<fail>/<skipped>, tag submission — filled after G3 |`.
+- **Proposed fix:** Replace `<pass>/<fail>/<skipped>` with actual values (`62 / 0 / 0`) or an unbracketed note.
+- **Level:** should-fix
+
+#### 2. README
+- **Problem:** Walkthrough step 5 expected JSON contradicts request parameter.
+- **Evidence:** Step 5 executes `curl -s "http://localhost:8080/classes?limit=5"`, but the output comment asserts `"limit":20` (`# expect 200 {"items":[...],"page":1,"limit":20,"total":1}`).
+- **Proposed fix:** Change comment to `"limit":5` or remove `?limit=5` from the curl command.
+- **Level:** should-fix
+
+#### 3. README vs CONTRACT
+- **Problem:** Booking response wrapper contradiction.
+- **Evidence:** README walkthrough step 8 comments `# expect 201 {"booking"}...`, and CONTRACT/README tables list `201 {booking}` (parallel to `201 {user: ...}` and `201 {entry: ...}`). However, the captured CLI output in step 8 is flat: `{"id":"00611b09...", "user_id":...}`.
+- **Proposed fix:** Explicitly align CONTRACT, README API table, and walkthrough comment to state flat booking response `{id, user_id, ...}` instead of `{booking}`.
+- **Level:** should-fix
+
+#### 4. METRICS vs HARNESS §4b
+- **Problem:** Breaker defect count discrepancy.
+- **Evidence:** METRICS states `2 real defects fixed (F1 cancelled_at missing, D-24 kit never collected)`. HARNESS §4b documents a 3rd breaker defect: Fastify 5 `text/plain` parser returning 400 instead of 415 (`breaker, J6 (X15)`), fixed in-job.
+- **Proposed fix:** Update METRICS to note 3 real defects found by breakers (2 via fix jobs, 1 in-job).
+- **Level:** should-fix
+
+#### 5. README vs CONTRACT
+- **Problem:** Confusing parameter notation for waitlist removal.
+- **Evidence:** README API table lists `Bearer; uuid` under "How (auth + example)" for `DELETE /classes/:id/waitlist`, whereas CONTRACT specifies `Bearer | —` (no request body; ID is in the path).
+- **Proposed fix:** Change README cell to `Bearer` or `Bearer; —` to prevent implying a body payload.
+- **Level:** suggestion
+
+#### 6. README vs checks.md
+- **Problem:** Green commit SHA lags final recorded pre-G3 run.
+- **Evidence:** README header reads `Last green commit 78fe028` (19:28 ET), but `checks.md` records later green run `@ab84ba0` at 19:31 ET.
+- **Proposed fix:** Update README live status commit SHA to `ab84ba0` at G3 finalization.
+- **Level:** suggestion
+
+#### 7. METRICS
+- **Problem:** Lingering template instruction comment.
+- **Evidence:** Line 5: `<!-- Fill every row below from its source, or delete the row. An empty top table is a doc-review FAIL (stale-state check). -->`.
+- **Proposed fix:** Delete the instruction comment.
+- **Level:** suggestion
+
+---
+
+### Missed
+- Docker container execution (`docker compose up`) and `db-stop` resiliency test could not be verified directly due to host VM runc limitations.
+- Live HTTP wire check for `POST /classes/:id/book` response structure (whether runtime code emits flat object or wrapped `{booking: ...}`).
+- G3 load benchmark and p95 latency verification (pending G3 step).
+
+---
+
+VERDICT: PASS WITH FINDINGS
