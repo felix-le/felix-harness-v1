@@ -14,13 +14,13 @@ Check order: 401 → 400 → 404 → 409 / 422. Inside `POST /classes/:id/book`,
 | POST | `/classes` | Bearer | `{title, description, capacity, starts_at, duration_minutes, price_cents}` | 201 class object | 401 → UNAUTHENTICATED; 400 → VALIDATION |
 | GET | `/classes` | none | `?page` (default 1), `?limit` (default 20, max 100), `?date=YYYY-MM-DD` | 200 `{items, page, limit, total}`, sorted `starts_at` asc | 400 → VALIDATION |
 | GET | `/classes/:id` | none | uuid | 200 class + `confirmed_count` + `spots_left` | 400 → VALIDATION (malformed uuid); 404 → NOT_FOUND |
-| POST | `/classes/:id/book` | Bearer | — | 201 `{booking}` with status `CONFIRMED` | 401 → UNAUTHENTICATED; 400 → VALIDATION; 404 → NOT_FOUND; 422 → CLASS_STARTED; 409 → CLASS_FULL / ALREADY_BOOKED |
+| POST | `/classes/:id/book` | Bearer | — | 201 the booking entity (spec §2, flat: `{id, user_id, class_id, status, created_at, cancelled_at}`) with status `CONFIRMED` | 401 → UNAUTHENTICATED; 400 → VALIDATION; 404 → NOT_FOUND; 422 → CLASS_STARTED; 409 → CLASS_FULL / ALREADY_BOOKED |
 | POST | `/classes/:id/waitlist` | Bearer | — | 201 `{entry: {id, user_id, class_id, position, created_at}}`, positions 1, 2, 3… in join order | 401 → UNAUTHENTICATED; 400 → VALIDATION; 404 → NOT_FOUND; 422 → CLASS_STARTED; 409 → SPOT_AVAILABLE / ALREADY_WAITLISTED / ALREADY_BOOKED (D-T1) |
 | GET | `/classes/:id/waitlist` | Bearer | `?page`, `?limit` | 200 `{items, page, limit, total}`, ordered `position` asc | 401 → UNAUTHENTICATED; 400 → VALIDATION; 404 → NOT_FOUND |
 | DELETE | `/classes/:id/waitlist` | Bearer | — | 200 `{entry: <removed entry>}` (D-T3); remaining entries compact | 401 → UNAUTHENTICATED; 400 → VALIDATION; 404 → NOT_FOUND (unknown class or not on the waitlist) |
 | GET | `/bookings` | Bearer | `?page`, `?limit`, `?status=CONFIRMED\|CANCELLED` | 200 `{items, page, limit, total}`, own bookings only, sorted `created_at` desc | 401 → UNAUTHENTICATED; 400 → VALIDATION |
-| GET | `/bookings/:id` | Bearer | uuid | 200 `{booking}` | 401 → UNAUTHENTICATED; 400 → VALIDATION; 404 → NOT_FOUND (unknown or not yours, never 403) |
-| DELETE | `/bookings/:id` | Bearer | uuid | 200 `{booking}` with status `CANCELLED` + `cancelled_at` | 401 → UNAUTHENTICATED; 400 → VALIDATION; 404 → NOT_FOUND; 409 → ALREADY_CANCELLED / CANCELLATION_CLOSED (twist §2 supersedes the old `CLASS_STARTED` for cancel) |
+| GET | `/bookings/:id` | Bearer | uuid | 200 the booking entity (spec §2, flat) | 401 → UNAUTHENTICATED; 400 → VALIDATION; 404 → NOT_FOUND (unknown or not yours, never 403) |
+| DELETE | `/bookings/:id` | Bearer | uuid | 200 the booking entity (spec §2, flat) with status `CANCELLED` + `cancelled_at` | 401 → UNAUTHENTICATED; 400 → VALIDATION; 404 → NOT_FOUND; 409 → ALREADY_CANCELLED / CANCELLATION_CLOSED (twist §2 supersedes the old `CLASS_STARTED` for cancel) |
 
 Unknown route → 404 `NOT_FOUND`, JSON body, never HTML. Unknown body fields are ignored, never stored. Response fields are exactly the fields the spec lists; add none.
 

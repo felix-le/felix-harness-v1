@@ -2,14 +2,12 @@
 
 Generated at G3 from `work/STATUS.md`, `work/checks.md` and `work/breaks/break-*.md`.
 
-<!-- Fill every row below from its source, or delete the row. An empty top table is a doc-review FAIL (stale-state check). -->
-
 | Metric | Value |
 |---|---|
 | Requirements (R) | 25 (R1–R20 base + R21–R25 twist) — `work/requirements.md` |
 | Jobs (T1 / T2 / T3) | 11 jobs: 10 T1 / 1 T2 (J7) / 0 T3 — J1–J7, fix F1, TW1, TW2, fix D-24 |
 | Breaker rounds | 11 job breaker rounds (test + security probes per job) + step-7 full break: maker suite + kit run 1 + kit run 2 + NUL isolation = 4 runs |
-| Defects found by breakers | 2 real defects fixed (F1 `cancelled_at` missing, D-24 kit never collected) + 3 kit findings documented, spec wins (D-21/D-23 400-vs-404 group, D-25 contention probe 503, D-26 NUL flake) |
+| Defects found by breakers | 3 real defects fixed (F1 `cancelled_at` missing, D-24 kit never collected, X15 `text/plain` → 415 fixed in-job during J6) + 3 kit findings documented, spec wins (D-21/D-23 400-vs-404 group, D-25 contention probe 503, D-26 NUL flake) |
 | Guard proofs run | Hook selftest 11/11 PASS (preflight 17:18) |
 | Escalations to the human | 0 (G1: 0, G2: 0; judge challenges decided by rule, spec wins) |
 | Timebox overruns | 1: J7 took 11′ vs the T2 10′ timebox (1′ over). All T1 jobs inside 25′. Event-day fixed times N/A in simulation. |

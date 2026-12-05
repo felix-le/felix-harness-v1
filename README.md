@@ -6,7 +6,7 @@ Booking API for fitness classes: register, log in, list classes, book a seat, an
 **Run:** `docker compose up` → API on http://localhost:8080 (`GET /health`).
 **Test:** `docker compose run --build --rm test` (unit/API) · `npm --prefix breaker-tests ci && npm --prefix breaker-tests test` (black-box, app must be running).
 
-> **Live status:** Step 7 done · Last updated 19:28 ET · Last green commit `78fe028` · Maker suite 62/62 green; framework kit 11/17 (4 known spec-vs-kit + 1 probe 503 + 1 flake, documented in [break-step7](work/breaks/break-step7.md))
+> **Live status:** Step 8 docs round 1 done · Last updated 19:40 ET · Last green commit `ab84ba0` · Maker suite 62/62 green; framework kit 11/17 (4 known spec-vs-kit + 1 probe 503 + 1 flake, documented in [break-step7](work/breaks/break-step7.md))
 > This README is updated in real time during the run, at every job and gate boundary. Every number links to its source file.
 
 Built by Claude Code agents under a maker/breaker harness (harness 2.0.0): overview with the flow diagram and every agent: [docs/HARNESS-OVERVIEW.md](docs/HARNESS-OVERVIEW.md) · [harness.html](harness.html) · [beginning.html](beginning.html) · [docs/agents.html](docs/agents.html) · [docs/flow.html](docs/flow.html); details: [docs/HARNESS.md](docs/HARNESS.md).
@@ -84,7 +84,7 @@ TOKEN=$(curl -s -X POST http://localhost:8080/auth/login -H 'content-type: appli
 curl -s -X POST http://localhost:8080/classes -H 'content-type: application/json' -H "Authorization: Bearer $TOKEN" -d '{"title":"Morning Yoga","description":"60-minute flow","capacity":20,"starts_at":"2027-01-15T09:00:00.000Z","duration_minutes":60,"price_cents":1500}'
 # {"id":"f4ded5ff-36a6-4dac-93b1-37d14ae927b3","title":"Morning Yoga","description":"60-minute flow","capacity":20,"confirmed_count":0,"starts_at":"2027-01-15T09:00:00.000Z","duration_minutes":60,"price_cents":1500,"created_at":"2026-12-05T00:28:36.527Z"}
 
-# 5. List classes — expect 200 {"items":[...],"page":1,"limit":20,"total":1} (fresh DB: just the class above)
+# 5. List classes — expect 200 {"items":[...],"page":1,"limit":5,"total":1} (fresh DB: just the class above)
 curl -s "http://localhost:8080/classes?limit=5"
 
 # 6. One class — expect 200 with confirmed_count and spots_left
@@ -96,7 +96,7 @@ curl -s http://localhost:8080/classes/$CID
 curl -s -X POST http://localhost:8080/auth/register -H 'content-type: application/json' -d '{"email":"demo@fitclass.example","password":"secret123","name":"Demo"}'
 # {"error":"CONFLICT","message":"Email already registered"}
 
-# 8. Book a seat — expect 201 {"booking"} with status CONFIRMED and cancelled_at null
+# 8. Book a seat — expect 201, the flat booking object (id, user_id, class_id, status CONFIRMED, created_at, cancelled_at null)
 curl -s -X POST http://localhost:8080/classes/$CID/book -H "Authorization: Bearer $TOKEN"
 # {"id":"00611b09-308c-40bf-810c-081f2fcd6338","user_id":"7edb8cbb-2be5-487f-87d7-1f296ef9b1fa","class_id":"f4ded5ff-36a6-4dac-93b1-37d14ae927b3","status":"CONFIRMED","created_at":"2026-12-05T00:28:36.825Z","cancelled_at":null}
 ```
@@ -123,13 +123,13 @@ Base URL `http://localhost:8080`. All responses are JSON. Authenticated requests
 | POST | `/classes` | Create a class | Bearer; `{title, description?, capacity, starts_at, duration_minutes, price_cents}` | 201 class object | 401; 400 |
 | GET | `/classes` | List classes, `starts_at` asc | none; `?page` (default 1), `?limit` (default 20, max 100), `?date=YYYY-MM-DD` (UTC) | 200 `{items, page, limit, total}` | 400 |
 | GET | `/classes/:id` | One class | none; uuid | 200 class + `confirmed_count` + `spots_left` | 400 (malformed uuid); 404 |
-| POST | `/classes/:id/book` | Book a seat | Bearer; rule order 404 → 422 `CLASS_STARTED` → 409 `CLASS_FULL` → 409 `ALREADY_BOOKED` | 201 `{booking}` with status `CONFIRMED` | 401; 400; 404; 422; 409 |
+| POST | `/classes/:id/book` | Book a seat | Bearer; rule order 404 → 422 `CLASS_STARTED` → 409 `CLASS_FULL` → 409 `ALREADY_BOOKED` | 201 the booking object (flat: id, user_id, class_id, status, created_at, cancelled_at) with status `CONFIRMED` | 401; 400; 404; 422; 409 |
 | POST | `/classes/:id/waitlist` | Join the waitlist (twist 1) | Bearer; rule order 404 → 422 `CLASS_STARTED` → 409 `SPOT_AVAILABLE` → 409 `ALREADY_WAITLISTED` → 409 `ALREADY_BOOKED` | 201 `{entry}` with `position` (1, 2, 3…) | 401; 400; 404; 422; 409 |
 | GET | `/classes/:id/waitlist` | Waitlist, `position` asc | Bearer; `?page`, `?limit` | 200 `{items, page, limit, total}` | 401; 400; 404 |
 | DELETE | `/classes/:id/waitlist` | Leave the waitlist; positions compact | Bearer; uuid | 200 `{entry}` (removed entry) | 401; 400; 404 |
 | GET | `/bookings` | Your bookings, newest first | Bearer; `?page`, `?limit`, `?status=CONFIRMED\|CANCELLED` | 200 `{items, page, limit, total}` | 401; 400 |
-| GET | `/bookings/:id` | One of your bookings | Bearer; uuid (another user's → 404, never 403) | 200 `{booking}` | 401; 400; 404 |
-| DELETE | `/bookings/:id` | Cancel your booking; the spot is freed (or auto-promotes the earliest waitlisted user) | Bearer; uuid | 200 `{booking}` with status `CANCELLED` and `cancelled_at` set | 401; 400; 404; 409 `ALREADY_CANCELLED` / `CANCELLATION_CLOSED` |
+| GET | `/bookings/:id` | One of your bookings | Bearer; uuid (another user's → 404, never 403) | 200 the booking object (flat) | 401; 400; 404 |
+| DELETE | `/bookings/:id` | Cancel your booking; the spot is freed (or auto-promotes the earliest waitlisted user) | Bearer; uuid | 200 the booking object (flat) with status `CANCELLED` and `cancelled_at` set | 401; 400; 404; 409 `ALREADY_CANCELLED` / `CANCELLATION_CLOSED` |
 
 ## How this was built
 
@@ -144,7 +144,7 @@ Base URL `http://localhost:8080`. All responses are JSON. Authenticated requests
 | 19:19–19:20 | Fix D-24 | Framework-kit PROFILE declared twice → kit never collected; fixed by deleting the stale `= null` (`78fe028`) |
 | 19:22–19:24 | Step 7 full break | Maker suite 62/62 green; framework kit 11/17 (4 known spec-vs-kit 400-vs-404 + 1 probe-design 503 + 1 NUL flake, all documented) — [break-step7](work/breaks/break-step7.md) |
 | 19:28– | Step 8 docs | OpenAPI regenerated (9 paths, 13 operations, incl. 3 waitlist endpoints); README walkthrough run for real — this table |
-| (pending) | G3 submit | Tests <pass>/<fail>/<skipped>, tag `submission` — filled after G3 |
+| (pending) | G3 submit | Maker suite 62/0/0 @ab84ba0; framework kit 11/6 (documented, spec wins); tag `submission` — filled after G3 |
 
 Step by step with links to the evidence: [docs/TIMELINE.md](docs/TIMELINE.md). Defects found and fixed: [docs/HARNESS.md](docs/HARNESS.md) §4b.
 

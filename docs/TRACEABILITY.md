@@ -7,10 +7,10 @@
 | R3 | `POST /classes` → 201; validation (title, capacity ≥ 1, future `starts_at`, duration 15–180, `price_cents` ≥ 0) | `api/src/routes/classes.ts`, `api/src/validate.ts` | `tests/classes.test.ts` | kit NUL probe, oversize probes | PASS |
 | R4 | `GET /classes` public; page/limit/date; `starts_at` asc; `{items,page,limit,total}` | `api/src/routes/classes.ts` | `tests/classes.test.ts` | — | PASS |
 | R5 | `GET /classes/:id` public; `confirmed_count` + `spots_left`; unknown 404, malformed 400 | `api/src/routes/classes.ts` | `tests/classes.test.ts` | kit id probes (D-21) | PASS |
-| R6 | `POST /classes/:id/book` → 201; rule order 404 → 422 → 409 `CLASS_FULL` → 409 `ALREADY_BOOKED` | `api/src/routes/book.ts`, `api/src/db.ts` (`withTx`) | `tests/book.test.ts` | kit contended probe (D-25) | PASS |
+| R6 | `POST /classes/:id/book` → 201 the booking entity (spec §2, flat); rule order 404 → 422 → 409 `CLASS_FULL` → 409 `ALREADY_BOOKED` | `api/src/routes/book.ts`, `api/src/db.ts` (`withTx`) | `tests/book.test.ts` | kit contended probe (D-25) | PASS |
 | R7 | `GET /bookings` own only; `?status`; `created_at` desc | `api/src/routes/bookings.ts` | `tests/bookings.test.ts` | — | PASS |
 | R8 | `GET /bookings/:id`; other's → 404, never 403 | `api/src/routes/bookings.ts` | `tests/bookings.test.ts` | kit `idRoute` probes (D-21) | PASS |
-| R9 | `DELETE /bookings/:id` → 200 CANCELLED + `cancelled_at`; already-cancelled 409 | `api/src/routes/bookings.ts` | `tests/bookings.test.ts` | — | PASS |
+| R9 | `DELETE /bookings/:id` → 200 the booking entity (spec §2, flat) CANCELLED + `cancelled_at`; already-cancelled 409 | `api/src/routes/bookings.ts` | `tests/bookings.test.ts` | — | PASS |
 | R10 | Flat error shape `{"error","message"}` everywhere; codes per §5; unknown route 404 JSON | `api/src/errors.ts`, `api/src/app.ts` | `tests/edge.test.ts`, `tests/smoke.test.ts` | kit routing/error-shape probes | PASS |
 | R11 | Bearer auth on bookings + `POST /classes`; public reads; `/health` 200 no auth | `api/src/app.ts` (`onRequest` hook) | `tests/auth.test.ts`, `tests/edge.test.ts` | kit token cases (wrong secret, alg:none) | PASS |
 | R12 | Confirmed bookings never exceed capacity; atomic conditional write | `api/src/routes/book.ts`, migration 004 | `tests/book.test.ts` (race X1) | invariant query I1 (step 7: 0 rows) | PASS |
