@@ -9,13 +9,13 @@
 | run_start | 17:19 ET |
 | Cards | C1 token + C2 + C3 + C4 |
 | Session | s1 |
-| Step | 6 (twist) |
-| Gate | G1 PASS |
-| Job | Twist (waitlist + 60-min cancellation window) / T1 |
+| Step | 6 (twist) — DONE; next: step 7 full break + step 8 docs + G3 |
+| Gate | G2 PASS (19:06 ET) |
+| Job | Twist 1 done: TW1 waitlist merged `47d072f`, TW2 cancel window + promotion merged `643d2f8`; suite 62/62 green |
 | Timebox | —' / —' |
-| Next fixed time | n/a in simulation (event-day fixed times do not apply); G2 after the base spec is green |
+| Next fixed time | n/a in simulation (event-day fixed times do not apply); G3 after step 7 + step 8 |
 | Open escalations | none |
-| Last green commit | 546904e |
+| Last green commit | 643d2f8 |
 | External AI | allowed (Felix confirmed 17:17 ET) |
 | Muse API | OFF (no key; not a failure) |
 | Gemini API | ON via connector (model gemini-flash-latest; gemini-2.5-flash:generateContent 404s) |
@@ -34,4 +34,4 @@
 | 17:31 | `runMigrations` used `join(__dirname, '..', 'migrations')` — wrong under compiled `dist/` (ENOENT, server would not start) | Path is now `join(process.cwd(), 'api', 'migrations')` — correct in tsx dev, dist, and Docker |
 
 ## Handover (user order 18:35 ET)
-After the run finishes (twist + G2 + G3 + final report): create `reports/` at the repo root with COPIES of all reports + an index README linking every number to its real data (source file + commit SHA), so Felix can feed it to an AI to read and reverse-engineer/upgrade the old harness. All reports in English (user order 18:37 ET — including the final report). Plus `reports/additional.md` (user order 19:14 ET): contingency plans — per-step remaining-time updates (e.g. "4h until done"), `/speedup` (confirm once, then cut non-essentials / reduce later steps), `/stop-to-submit` (pause, HTML done/not-done report, push for the judges); these can go into harness.html. Then push to GitHub.
+After the run finishes (twist + G2 + G3 + final report): create `reports/` at the repo root with COPIES of all reports + an index README linking every number to its real data (source file + commit SHA), so Felix can feed it to an AI to read and reverse-engineer/upgrade the old harness. All reports in English (user order 18:37 ET — including the final report). Plus `reports/additional.md` (user order 19:14 ET): contingency plans — per-step remaining-time updates (e.g. "4h until done"), `/speedup` (confirm once, then cut non-essentials / reduce later steps; what to cut is decided by the AI at runtime — Felix 19:15 ET), `/stop-to-submit` (pause, HTML done/not-done report, push for the judges); these can go into harness.html. Then push to GitHub.
