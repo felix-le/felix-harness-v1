@@ -1,0 +1,80 @@
+### 1. Contradictions & Contract Discrepancies
+
+- **Ref:** `Existing cancel code` vs `Twist Decisions (D-T6)` / `Risks D-T6`
+  - **Problem:** False lock assumption. D-T6 claims cancel transaction "already holds the class-row lock (`FOR UPDATE` on the join locks both rows)".
+  - **Evidence:** In `bookings.ts`: `SELECT ... FROM bookings b JOIN classes c ON c.id = b.class_id ... FOR UPDATE`. In PostgreSQL, a naked `FOR UPDATE` on a join locks rows from *both* tables, but if `bookings` has no class-lock acquisition order, or if `FOR UPDATE OF classes` is not explicit, it can lock rows in arbitrary engine order. More critically, if another user joins the waitlist concurrently, waitlist locking vs booking locking order creates deadlocks (waitlist joins lock `classes`, cancel locks `bookings` then `classes`).
+  - **Proposed Fix:** Explicitly lock the class first in `DELETE /bookings/:id` using `SELECT id FROM classes WHERE id = (SELECT class_id FROM bookings WHERE id = $1) FOR UPDATE` before touching `bookings` or `waitlist`, establishing a strict lock hierarchy: `classes` -> `bookings` -> `waitlist`.
+  - **Level:** blocking
+
+- **Ref:** `R21` vs `R21 Rule Order` in `Updated CONTRACT rows`
+  - **Problem:** Rule order conflict on waitlist join between `SPOT_AVAILABLE` and `ALREADY_BOOKED` / `ALREADY_WAITLISTED`.
+  - **Evidence:** Twist R21 explicitly defines rule order: "missing 404 → started 422 `CLASS_STARTED` → spot free 409 `SPOT_AVAILABLE` → already waitlisted 409 `ALREADY_WAITLISTED`". D-T1 adds `ALREADY_BOOKED` as the 5th check. If a spot is free, but the user is already waitlisted or booked, the twist strictly mandates `SPOT_AVAILABLE` (409) *before* `ALREADY_WAITLISTED`. However, if `SPOT_AVAILABLE` fires first, a user already on the waitlist or booked gets `SPOT_AVAILABLE` if a spot opens up, rather than `ALREADY_WAITLISTED` / `ALREADY_BOOKED`.
+  - **Proposed Fix:** Strictly verify execution sequence in `routes/waitlist.ts`: 1. Class exists (404), 2. Started check (422 `CLASS_STARTED`), 3. `confirmed_count < capacity` (409 `SPOT_AVAILABLE`), 4. User on waitlist (409 `ALREADY_WAITLISTED`), 5. User has confirmed booking (409 `ALREADY_BOOKED`).
+  - **Level:** should fix
+
+- **Ref:** `R23` vs `Updated CONTRACT rows` vs `D-T3`
+  - **Problem:** DELETE waitlist missing 404 for class vs user.
+  - **Evidence:** R23: "DELETE /classes/:id/waitlist -> 200; not on waitlist -> 404". Updated CONTRACT rows specifies: "404 -> NOT_FOUND (unknown class or not on the waitlist)". In standard REST patterns and error shapes, if class does not exist vs if waitlist entry does not exist, both return 404. If hidden tests assert specific error messages (e.g. `Class not found` vs `Waitlist entry not found`), a single query deleting blindly will misclassify an unknown class as "not on waitlist".
+  - **Proposed Fix:** Query class existence first (`SELECT id FROM classes WHERE id = $1`), return 404 `Class not found` if absent, then check waitlist entry.
+  - **Level:** should fix
+
+---
+
+### 2. Numbers & Arithmetic
+
+- **Ref:** `I5` / `D-T4` vs SQL implementation
+  - **Problem:** Inconsistent boundary arithmetic for 60-minute cancellation cutoff.
+  - **Evidence:** D-T4 states: "cancel at exactly 60:00 before starts_at is allowed; closed iff remaining time < 60 min". I5 says: `starts_at < now() + interval '60 minutes'`. If `starts_at` is `18:00:00` and `now()` is `17:00:00`, `18:00:00 < 18:00:00` is FALSE, so allowed. But in code using `>=`: if written as `starts_at - now() <= interval '60 minutes'`, exact boundary is blocked. Furthermore, sub-second precision (`now()`) makes exact boundary tests flaky unless truncated to seconds or using integer epoch comparison.
+  - **Proposed Fix:** Standardize the check across tests and queries: `c.starts_at < now() + interval '60 minutes'` (strictly less than triggers 409).
+  - **Level:** should fix
+
+---
+
+### 3. Concurrency, Deadlocks & Integrity
+
+- **Ref:** `R24`, `I13`, `Waitlist table design`
+  - **Problem:** Position compaction during promotion / deletion will violate the `UNIQUE (class_id, position)` constraint mid-statement if executed as simple `UPDATE waitlist SET position = position - 1`.
+  - **Evidence:** When position 1 is deleted or promoted, shifting position 2 to 1 with `UPDATE waitlist SET position = position - 1 WHERE class_id = $1 AND position > $2` causes PostgreSQL immediate constraint checks to fail on the unique index if rows are evaluated in ascending order (row at pos 2 becomes 1 while pos 1 might still collide, or pos 3 to 2 while 2 is unresolved). Even with row-level updates, immediate constraints throw `23505`.
+  - **Proposed Fix:** Declare the constraint as deferrable: `UNIQUE (class_id, position) DEFERRABLE INITIALLY DEFERRED` or execute compaction with `ORDER BY position ASC` using a CTE / deferred constraint, or define the table constraint:
+    ```sql
+    CONSTRAINT waitlist_class_position_uniq UNIQUE (class_id, position) DEFERRABLE INITIALLY DEFERRED
+    ```
+  - **Level:** blocking
+
+- **Ref:** `Existing book code` vs `TW1 waitlist`
+  - **Problem:** Race condition between `POST /classes/:id/book` and `POST /classes/:id/waitlist`.
+  - **Evidence:** In `POST /classes/:id/book`, the code does:
+    `UPDATE classes SET confirmed_count = confirmed_count + 1 WHERE id = $1 AND confirmed_count < capacity`.
+    If a booking is cancelled and waitlist was empty, `confirmed_count` is decremented. If a spot opens up, a new user can call `POST /classes/:id/book` while waitlist has entries if a cancel didn't promote someone (e.g. if cancel decrements count without checking waitlist or during concurrent waitlist join). More acutely: if waitlist has entries, `POST /classes/:id/book` MUST NOT succeed if capacity is full, but if a spot opens up, direct booking could starve waitlisted users unless `POST /classes/:id/book` verifies waitlist is empty.
+  - **Proposed Fix:** In `POST /classes/:id/book`, ensure no direct booking is allowed if waitlist is non-empty, OR ensure cancel atomically promotes so `confirmed_count` never drops below `capacity` when waitlist entries exist.
+  - **Level:** should fix
+
+- **Ref:** `R24` (Auto-promotion)
+  - **Problem:** Auto-promotion violates `bookings_one_confirmed` partial unique index if promoted user already has a booking.
+  - **Evidence:** While D-T1 blocks users with confirmed bookings from joining the waitlist, an existing user could have had their booking cancelled, joined waitlist, and then if an admin or edge flow booked them, or if concurrent transactions raced past D-T1. When cancel promotes `waitlist.user_id`, `INSERT INTO bookings (user_id, class_id, status)` can throw `23505`.
+  - **Proposed Fix:** The generic 23505 handler maps to 409, which turns a valid cancellation by user A into a 409 error because of user B's promotion conflict! The auto-promotion insert must be resilient or handled within the transaction so cancelling user A is never failed by promoted user B.
+  - **Level:** should fix
+
+---
+
+### 4. Error Mapping & Contract Shapes
+
+- **Ref:** `Error mapping` vs `R21`
+  - **Problem:** Unhandled DB unique constraint violation mapping to wrong error code.
+  - **Evidence:** In `Waitlist table design`, `UNIQUE (class_id, user_id)` raises PG code `23505`. In `errors.ts`, `23505` maps to `409 CONFLICT`. The contract for R21 requires code `ALREADY_WAITLISTED` (or `ALREADY_BOOKED` under D-T1). A generic `409 CONFLICT` will fail tests expecting `{ "code": "ALREADY_WAITLISTED" }`.
+  - **Proposed Fix:** In `routes/waitlist.ts`, catch PG `23505` on `waitlist_class_id_user_id_key` and map explicitly to `409` with code `ALREADY_WAITLISTED`.
+  - **Level:** blocking
+
+- **Ref:** `R22` (GET waitlist pagination)
+  - **Problem:** Response envelope mismatch on GET waitlist.
+  - **Evidence:** R22 specifies: `200 {items, page, limit, total}`. If existing collection endpoints (e.g. `GET /classes`) return `{classes, ...}` or a different envelope name, verify contract exact match. R22 specifically mandates the key `items`.
+  - **Proposed Fix:** Ensure `routes/waitlist.ts` uses `{ items, page, limit, total }` and casts `page`/`limit` to numbers, `total` to `parseInt(row.count, 10)`.
+  - **Level:** should fix
+
+---
+
+### Missed (Could Not Check)
+1. Complete migration sequence and SQL schema for `bookings_one_confirmed` index definition.
+2. Full implementation of `withTx` and whether it supports nested transactions/savepoints.
+3. Test suite helpers and exact assertion shapes in `tests/waitlist.test.ts` and `tests/bookings.test.ts`.
+4. JWT token structure and whether `req.user.id` matches `user_id` types (UUID format vs string).

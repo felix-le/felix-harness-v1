@@ -42,9 +42,11 @@ Every gate decision, every default used without an answer, and everything we cho
 | D-T3 | 18:56 | `DELETE /classes/:id/waitlist` success body `{entry: <removed entry>}` | Twist states only "200"; mirrors the POST shape | G2 | default |
 | D-T4 | 18:56 | Cancel at exactly 60:00 before `starts_at` is allowed; closed iff remaining time < 60 min | "Up to 60 minutes before" is the last allowed moment | G2 | default |
 | D-T5 | 18:56 | Waitlist joins take the class-row lock (`FOR UPDATE`); positions MAX+1 inside the lock; UNIQUE `(class_id, position)` + UNIQUE `(class_id, user_id)` as backstops | C2: concurrent joins must not duplicate a position; never 5xx | G2 | default |
-| D-T6 | 18:56 | Promotion inside the cancel transaction, which already holds the class-row lock; second concurrent cancel sees the next entry or an empty list | C2: one CONFIRMED booking per cancelled spot | G2 | default |
+| D-T6 | 18:56 | Promotion inside the cancel transaction, which already holds the class-row lock; second concurrent cancel sees the next entry or an empty list — lock hierarchy is explicit: cancel locks the class row FIRST (separate `SELECT … FOR UPDATE`), then bookings, then waitlist (arch-review-G2 finding 1) | C2: one CONFIRMED booking per cancelled spot | G2 | default |
 | D-T7 | 18:56 | Cancel of a started class → 409 `CANCELLATION_CLOSED` (not the old `CLASS_STARTED`); book keeps 422 `CLASS_STARTED` | Twist wins over the old contract (JUDGE-RULES priority #1) | G2 | default |
 | D-T8 | 18:56 | Waitlist id routes: malformed uuid → 400, unknown class → 404 | Q6 override, same as every other id route | G2 | default |
+| D-T9 | 19:05 | No change to `POST /book` for waitlist starvation: the invariant "waitlist non-empty ⟹ confirmed_count = capacity" is maintained by atomic promotion (I14) + the SPOT_AVAILABLE gate on joins (R21 rule 3), so a direct book can never take a spot a waitlisted user is owed | Arch-review-G2 finding 6, second option; proved by X26 | G2 | default |
+| D-T10 | 19:05 | Promotion is defensive: if the earliest waitlisted user somehow already holds a CONFIRMED booking (unreachable via the API — D-T1 + I14), the stale entry is dropped and the spot frees instead of failing the cancel | Arch-review-G2 finding 7: a valid cancel must never fail because of another user's stale state | G2 | default |
 
 Human overrides of a judge decision after a gate are recorded here too.
 

@@ -1,0 +1,159 @@
+You are an independent architecture reviewer for a backend built in a 9-hour hackathon. You only review; you never approve. This is the G2 review of a mid-day TWIST DELTA only (the base spec was already approved at G1 and is built and green). Check the attached files for: (1) contradictions between the twist, the contract delta, the plan, the data model and the existing code; (2) numbers without a source or wrong arithmetic; (3) security, concurrency and load risks in the delta design (especially: waitlist position assignment under concurrency, auto-promotion inside the cancel transaction, the class-row lock interaction between book/cancel/waitlist-join, the partial unique index); (4) status-code order and error shape vs the contract; (5) anything the hidden tests could fail; (6) every DB error code a constraint can raise is mapped (never a 500). For each point give: ref (file/line or delta row), problem, evidence, proposed fix, level (blocking / should fix / suggestion). End with a "Missed" list of what you could not check. Max 1,200 words.
+
+## Twist delta (the change under review)
+
+# Twist delta 1 — Waitlist + 60-min cancellation window
+
+Twist source: `work/twist-1.md` · received at step 6, elapsed 1h37m (run start 17:19 ET, twist 18:56 ET).
+Diffed against: `docs/CONTRACT.md`, `work/plan.md`, `work/domain/` (3 files), `work/requirements.md`.
+
+## Changes (new R lines)
+
+| Id | Twist says | CONTRACT section | Tier |
+|---|---|---|---|
+| R21 | `POST /classes/:id/waitlist` (auth) → `201 {entry: {id, user_id, class_id, position, created_at}}`, positions 1, 2, 3… in join order. Rule order: missing 404 → started 422 `CLASS_STARTED` → spot free 409 `SPOT_AVAILABLE` → already waitlisted 409 `ALREADY_WAITLISTED` | New row, §1.1 | T1 |
+| R22 | `GET /classes/:id/waitlist` (auth) → `200 {items, page, limit, total}`, `position` asc, same pagination as `GET /classes`; unknown class → 404 | New row, §1.2 | T1 |
+| R23 | `DELETE /classes/:id/waitlist` (auth) → 200; not on waitlist → 404; remaining entries compact, no gaps | New row, §1.3 | T1 |
+| R24 | Auto-promotion: cancel with non-empty waitlist removes the earliest entry and creates a CONFIRMED booking for that user in the same transaction; remaining entries compact; empty waitlist → spot just frees | New invariant I14, §1.4 | T1 |
+| R25 | Cancel only up to 60 min before `starts_at`; within 60 min or after start → `409` `CANCELLATION_CLOSED` | Changed row, §2 | T1 |
+
+## Breaks (old behaviour that no longer holds)
+
+| Id | Old rule / endpoint | New behaviour | Old test to change or delete |
+|---|---|---|---|
+| B1 | R9 / I5: cancel of a started class → `409` `CLASS_STARTED` | Cancel within 60 min of `starts_at` OR after start → `409` `CANCELLATION_CLOSED` (started is now a subset of closed). Book keeps `422` `CLASS_STARTED`. | `tests/bookings.test.ts` — cancel-started test: expect `CANCELLATION_CLOSED` instead of `CLASS_STARTED` (TW2) |
+| B2 | I3: cancel always decrements `confirmed_count` by 1 | Cancel with a non-empty waitlist does NOT decrement: one booking out, one promoted booking in, counter unchanged. Empty waitlist → decrement as before. | `tests/bookings.test.ts` — cancel-frees-spot test still passes (empty waitlist); add promotion test asserting counter unchanged (TW2) |
+| B3 | X10 attack case: cancel started class → `409` `CLASS_STARTED` | Same as B1: now `409` `CANCELLATION_CLOSED` | `work/domain/attack-cases.md` X10 rewritten; new X24 covers the window edges |
+
+## Domain pack changes
+
+| File | Add / change | Id |
+|---|---|---|
+| `work/domain/invariants.md` | I3 rewritten (promotion path keeps counter); I5 rewritten (cutoff is `starts_at − 60 min`, code `CANCELLATION_CLOSED`); new I13 (waitlist positions), I14 (promotion), I15 (cancel window) | I3, I5, I13–I15 |
+| `work/domain/attack-cases.md` | X10 rewritten; new X22 (waitlist rule order), X23 (promotion), X24 (window edges), X25 (concurrent joins), X26 (waitlisted user cannot book), X27 (GET waitlist pagination) | X10, X22–X27 |
+| `work/domain/contract-decisions.md` | New rows D-T1…D-T8 (twist decisions) | D-T1…D-T8 |
+| `docs/DECISIONS.md` | New rows D-T1…D-T8 | D-T1…D-T8 |
+| `docs/CONTRACT.md` | 3 new endpoint rows; `DELETE /bookings/:id` error list changed; ambiguities A11–A14 | R21–R25 |
+| `work/requirements.md` | New R21–R25; QUESTIONS Part B re-answered (Q3/Q5/Q6/Q8/Q9/Q10/Q11 changed) | R21–R25 |
+
+## Cards
+
+| Card | On/off after twist | Signal (twist line) |
+|---|---|---|
+| C1 identity | ON (unchanged) | waitlist endpoints are auth; entries are per-user; not-on-waitlist → 404 |
+| C2 contention | ON (unchanged) | promotion must be atomic (one CONFIRMED per cancelled spot); concurrent joins must not duplicate a position |
+| C3 state/time | ON (unchanged) | 60-min cancel window; waitlist positions; CONFIRMED/CANCELLED states |
+| C4 collections | ON (unchanged) | GET waitlist pagination, same defaults/limits as GET /classes |
+
+No new card; max 4 unchanged. No "no card" fallback row needed.
+
+## Jobs to redo or add
+
+| Job | Why | Tier | Affected existing tests (grep) |
+|---|---|---|---|
+| TW1 waitlist | New migration 006 (waitlist table) + `api/src/routes/waitlist.ts` + `tests/waitlist.test.ts` + register in `app.ts` | T1 | None (new endpoints; `tests/book.test.ts` untouched) |
+| TW2 cancel window + promotion | `CANCELLATION_CLOSED` helper in `api/src/errors.ts`; cancel rework in `api/src/routes/bookings.ts` (window check + promotion in the same transaction); update cancel-started test + add promotion/window tests in `tests/bookings.test.ts` | T1 | `tests/bookings.test.ts` cancel-started test (B1); cancel-frees-spot test (B2, still passes) |
+
+TW2 depends on TW1 merged (promotion needs the waitlist table + routes for test setup). No job is redone; no job is dropped.
+
+## Risks if hidden tests think otherwise
+
+| Situation the twist leaves open | Decision | Risk |
+|---|---|---|
+| A user holding a CONFIRMED booking joins the waitlist (twist rule order does not mention it) | D-T1: 5th check after the twist's 4, → 409 `ALREADY_BOOKED`; preserves twist §3 "a waitlisted user holds no CONFIRMED booking" | Low: the twist's §3 sentence only holds if this check exists; a grader expecting 201 for that case would contradict §3 |
+| `GET /classes/:id/waitlist` visibility (own entries only, or all?) | D-T2: all entries, any authenticated user (no own-only qualifier in §1.2, unlike GET /bookings) | Low: the twist lists entries without restriction; user_ids in the list are the twist's own shape |
+| `DELETE /classes/:id/waitlist` success body | D-T3: `200 {entry: <removed entry>}` (mirrors POST shape; twist states only "200") | Low: graders normally check status only for a DELETE |
+| Cancel at exactly 60:00 before `starts_at` | D-T4: allowed ("up to 60 minutes before" = last allowed moment); closed iff remaining time < 60 min | Low: exact-boundary tests are timing-flaky; tests use clearly-inside (30 min) / clearly-outside (2 h) cases |
+| Concurrent waitlist joins duplicating a position | D-T5: joins take the class-row lock (`FOR UPDATE`), positions assigned as MAX+1 inside the lock; UNIQUE (class_id, position) + UNIQUE (class_id, user_id) as DB backstops, never 5xx | Low: serialized by the lock; backstop maps to 409 at worst |
+| Concurrent cancels racing one waitlist entry (double promotion) | D-T6: promotion inside the cancel transaction, which already holds the class-row lock (`FOR UPDATE` on the join locks both rows); second cancel sees the next entry or an empty list | Low: same lock that serializes book vs cancel |
+| `docs/openapi.json` missing the waitlist endpoints until step 8 | Noted, not fixed here: regenerated by `tools/gen-openapi.ts` at step 8 (docs job), per 15-twist-plan §9 (twist docs are delta-only) | None for the API; the step-8 doc-reviewer checks it |
+| Framework kit PROFILE `idRoute` stays `/bookings/:id` | No change: the kit's contended probe is book-specific; waitlist adds no new kit route | None |
+
+## Updated CONTRACT rows (twist endpoints + changed cancel row)
+
+| POST | `/classes/:id/waitlist` | Bearer | — | 201 `{entry: {id, user_id, class_id, position, created_at}}`, positions 1, 2, 3… in join order | 401 → UNAUTHENTICATED; 400 → VALIDATION; 404 → NOT_FOUND; 422 → CLASS_STARTED; 409 → SPOT_AVAILABLE / ALREADY_WAITLISTED / ALREADY_BOOKED (D-T1) |
+| GET | `/classes/:id/waitlist` | Bearer | `?page`, `?limit` | 200 `{items, page, limit, total}`, ordered `position` asc | 401 → UNAUTHENTICATED; 400 → VALIDATION; 404 → NOT_FOUND |
+| DELETE | `/classes/:id/waitlist` | Bearer | — | 200 `{entry: <removed entry>}` (D-T3); remaining entries compact | 401 → UNAUTHENTICATED; 400 → VALIDATION; 404 → NOT_FOUND (unknown class or not on the waitlist) |
+| DELETE | `/bookings/:id` | Bearer | uuid | 200 `{booking}` with status `CANCELLED` + `cancelled_at` | 401 → UNAUTHENTICATED; 400 → VALIDATION; 404 → NOT_FOUND; 409 → ALREADY_CANCELLED / CANCELLATION_CLOSED (twist §2 supersedes the old `CLASS_STARTED` for cancel) |
+
+## New/changed invariants
+
+- I3 (changed): cancel frees the spot UNLESS the waitlist promotes someone into it, in which case confirmed_count does not move.
+- I5 (changed): a booking cannot be cancelled within 60 minutes of its class starting; cancel compares `starts_at < now() + interval '60 minutes'` → 409 CANCELLATION_CLOSED; at exactly 60:00 before start, cancel is still allowed (D-T4).
+- I13 (new): waitlist positions for a class are 1, 2, 3, … in join order, contiguous, no gaps, no duplicates. Enforced by UNIQUE (class_id, position); join assigns MAX(position)+1 under the class-row lock (FOR UPDATE); delete/promotion compacts.
+- I14 (new): auto-promotion creates exactly one CONFIRMED booking for the earliest waitlisted user and removes that entry, in the same cancel transaction, with confirmed_count unchanged. Enforced by the partial unique index bookings_one_confirmed + UNIQUE (class_id, user_id) on waitlist.
+- I15 (new): no booking is cancelled within 60 minutes of its class starting.
+
+## Twist decisions D-T1..D-T8
+
+- D-T1: waitlist join by a user holding a CONFIRMED booking → 409 ALREADY_BOOKED (5th check, after the twist's stated 4).
+- D-T2: GET waitlist returns ALL entries to any authenticated user (no own-only qualifier in twist §1.2).
+- D-T3: DELETE waitlist success body `{entry: <removed entry>}`.
+- D-T4: cancel at exactly 60:00 before starts_at is allowed; closed iff remaining time < 60 min.
+- D-T5: joins take the class-row lock (FOR UPDATE); UNIQUE (class_id, position) + UNIQUE (class_id, user_id) as backstops, never 5xx.
+- D-T6: promotion inside the cancel transaction, which already holds the class-row lock; second concurrent cancel sees the next entry or an empty list.
+- D-T7: cancel of a started class → 409 CANCELLATION_CLOSED (twist wins); book keeps 422 CLASS_STARTED.
+- D-T8: waitlist id routes: malformed uuid → 400, unknown class → 404.
+
+## Existing cancel code (will be modified by job TW2; the FOR UPDATE join is the lock D-T6 relies on)
+
+```ts
+// api/src/routes/bookings.ts — DELETE /bookings/:id (current, pre-twist)
+const cancelled = await withTx(async (client) => {
+  const found = await client.query(
+    `SELECT b.id, b.status, b.class_id, c.starts_at <= now() AS started
+     FROM bookings b JOIN classes c ON c.id = b.class_id
+     WHERE b.id = $1 AND b.user_id = $2 FOR UPDATE`,
+    [id, userId],
+  );
+  if (found.rows.length === 0) throw notFound('Booking not found');
+  const row = found.rows[0];
+  if (row.status === 'CANCELLED') throw alreadyCancelled();
+  if (row.started) throw classStarted(409);
+  const updated = await client.query(
+    "UPDATE bookings SET status = 'CANCELLED', cancelled_at = now() WHERE id = $1 RETURNING id, user_id, class_id, status, created_at, cancelled_at",
+    [id],
+  );
+  await client.query(
+    'UPDATE classes SET confirmed_count = confirmed_count - 1 WHERE id = $1 AND confirmed_count > 0',
+    [row.class_id],
+  );
+  return updated.rows[0];
+});
+```
+
+## Existing book code (lock pattern the waitlist join will mirror)
+
+```ts
+// api/src/routes/book.ts — POST /classes/:id/book (current)
+const cls = await client.query(
+  'SELECT id, starts_at <= now() AS started FROM classes WHERE id = $1 FOR UPDATE',
+  [id],
+);
+if (cls.rows.length === 0) throw notFound('Class not found');
+if (cls.rows[0].started) throw classStarted();
+const bumped = await client.query(
+  'UPDATE classes SET confirmed_count = confirmed_count + 1 WHERE id = $1 AND confirmed_count < capacity RETURNING confirmed_count',
+  [id],
+);
+if (bumped.rows.length === 0) throw classFull();
+```
+
+## Error mapping (api/src/errors.ts mapError)
+
+- AppError passes through with its own status/code. DB 23505 (unique violation) → 409 CONFLICT. 22021/22P02 → 400 VALIDATION. Deadlock 40P01 / lock timeouts → 503 SERVICE_UNAVAILABLE (withTx retries deadlocks ×3). Anything else → 500 INTERNAL.
+
+## Waitlist table design (job TW1, migration 006)
+
+```sql
+CREATE TABLE waitlist (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id),
+  class_id UUID NOT NULL REFERENCES classes(id),
+  position INT NOT NULL CHECK (position >= 1),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (class_id, user_id),
+  UNIQUE (class_id, position)
+);
+CREATE INDEX waitlist_class_position_idx ON waitlist (class_id, position);
+```

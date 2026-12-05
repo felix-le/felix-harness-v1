@@ -52,6 +52,13 @@ No new card; max 4 unchanged. No "no card" fallback row needed.
 
 TW2 depends on TW1 merged (promotion needs the waitlist table + routes for test setup). No job is redone; no job is dropped.
 
+## Architect review (G2) — applied findings
+
+Full review: `work/reviews/arch-review-G2.md` (Gemini, `gemini-flash-latest`; first call timed out, retry succeeded). 9 findings, all answered:
+- APPLIED in TW1/TW2: (1) cancel locks the class row first explicitly (classes → bookings → waitlist); (3) DELETE waitlist checks class existence first; (5) `(class_id, position)` unique constraint is `DEFERRABLE INITIALLY DEFERRED` (naive compaction UPDATE can violate it mid-statement); (7) promotion checks for an existing CONFIRMED booking first, drops the stale entry instead of failing the cancel (D-T10); (8) migration 006 names both unique constraints explicitly; the route maps 23505 on `waitlist_class_id_user_id_key` → `ALREADY_WAITLISTED`.
+- ALREADY IN THE DELTA (no change): (2) waitlist rule order incl. D-T1 5th; (4) strict boundary `starts_at < now() + interval '60 minutes'`; (9) GET waitlist envelope `{items, page, limit, total}`.
+- NO CODE CHANGE: (6) direct `/book` cannot starve waitlisted users — the invariant "waitlist non-empty ⟹ confirmed_count = capacity" is maintained by atomic promotion (I14) + the SPOT_AVAILABLE gate (R21 rule 3); recorded as D-T9, proved by X26.
+
 ## Risks if hidden tests think otherwise
 
 | Situation the twist leaves open | Decision | Risk |
