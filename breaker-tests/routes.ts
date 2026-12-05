@@ -113,8 +113,6 @@ export type ApiProfile = {
   nonJson?: { name: string; run: () => Promise<Res>; status: number; header?: string }[];
 };
 
-export const PROFILE: ApiProfile | null = null;
-
 /** Return the filled profile or throw a loud, explicit failure. Never skip, never guess. */
 export function requireProfile(): ApiProfile {
   const p = PROFILE as ApiProfile | null;
