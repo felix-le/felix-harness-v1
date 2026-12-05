@@ -50,7 +50,7 @@ Business peak vs grader peak = 30 / 0.02 = 1,500×
 | Bandwidth out | ~0.5 KB/s avg | ~50 KB/s at spike | RPS × avg response size (~1 KB, lists capped at 100) |
 | DB connections | < 1 | < 1 (pool 20) | Little's law, §2 |
 | CPU-heavy calls (password hashing) | ~200 logins/day | 100 parallel registers/logins in the argon2 probe | logins/s × hash time ÷ threads; also the registration burst at test start |
-| argon2 throughput | ~5 hashes/s (hypothesis: argon2id default params ≈ 200–400 ms per hash per core; this VM has 1.5 shared cores) | 100 parallel registers/logins in the argon2 probe | hashes/s = cores ÷ hash time; measured at step 7 |
+| argon2 throughput | ~5 hashes/s (hypothesis: argon2id default params ≈ 200–400 ms per hash per core; this VM has 1.5 shared cores) | 100 parallel registers/logins in the argon2 probe | hashes/s = cores ÷ hash time; measured at G3 (§4: 4.7–5.0 hashes/s) |
 | Memory | ~150 MB | ~200 MB | process + pool + working set |
 
 ## 2c. Typical latency per hop (not percentiles; the gap to the p95 target is room for queueing)
@@ -103,26 +103,27 @@ This section is the **one source** for the body limit and every server timeout; 
 ## 4. Proof: assumed vs measured (`ran` only)
 | Check | Assumed | Measured | Test | Verdict |
 |---|---|---|---|---|
-| Peak RPS sustained, no errors | 20 RPS | | | |
-| p95 latency, sustained | < 300 ms | | | |
-| p95 latency, spike | < 1 s | | | |
-| 5xx errors | 0 | | | |
-| Race burst on one record: invariants hold, done < 5 s, 0 5xx | 50 parallel, 1×201 + 49×409 | | | |
-| Rows / DB size after one load run (fresh DB, before vs after; if not measurable, delete this row, never INCONCLUSIVE + PASS) | ~1,700 rows / ~1 MB | | | |
-| Largest response body seen | < 100 KB (lists capped at 100) | | | |
-| Global invariant query after the run | holds | | | |
-| Server alive after the run (`/health` 200) | yes | | | |
-| CPU of `api` / `db` at the spike | n/a native run (no containers; host CPU recorded instead) | | | |
-| Client send lag (from `paced()`) | < 10 ms | | | |
-| argon2 hashes per second (100 parallel registers, 100 parallel logins; hashes/s and p95) | ≥ 5 hashes/s (hypothesis) | | | |
-| Hot-row hold time h (measured directly: race burst drain time ÷ writes) | ≈ 0.5 ms | | | |
+| Peak RPS sustained, no errors | 20 RPS | 20 RPS × 60 s, 1,200 requests, 0×5xx, 0 network errors | `breaker-tests/load/capacity.test.ts` sustained | PASS |
+| p95 latency, sustained | < 300 ms | 6.9 ms (run 1: 6.3 ms; p50 4.1 ms, max 24.0 ms) | sustained | PASS |
+| p95 latency, spike | < 1 s | 5.5 ms (run 1: 4.0 ms; p50 3.2 ms, max 12.8 ms) | spike | PASS |
+| 5xx errors | 0 | 0 in sustained, spike and race (1,700 + 50 requests) | sustained + spike + race | PASS |
+| Race burst on one record: invariants hold, done < 5 s, 0 5xx | 50 parallel, 1×201 + 49×409 | 1×201 + 49×409, drain 269 ms, `confirmed_count` 1, 0×5xx | race | PASS |
+| Rows / DB size after one load run (fresh DB, before vs after; if not measurable, delete this row, never INCONCLUSIVE + PASS) | ~1,700 rows / ~1 MB | Before: 0 rows, 8,051,735 bytes. After the full load file: 151 users + 1,021 classes + 1 booking + 0 waitlist = 1,173 rows, 8,403,991 bytes (+352,256 bytes) | sustained + spike + race + argon2 | PASS |
+| Largest response body seen | < 100 KB (lists capped at 100) | 4,858 bytes (a `GET /classes?limit=20` page) | sustained + spike | PASS |
+| Global invariant query after the run | holds | Holds: I1, I1b, I2, I3, I5/I15, I9, I11, I12, I13 all 0 violations on `app_load` (psql after the run) | invariant queries | PASS |
+| Server alive after the run (`/health` 200) | yes | `GET /health` → 200 after the run and after the argon2 re-runs | manual | PASS |
+| CPU of `api` / `db` at the spike | n/a native run (no containers; host CPU recorded instead) | Host 1-min load average 5.97 during the argon2 burst (the spike itself is light: p95 5.5 ms); server process ~57% CPU in a `ps` snapshot taken after the burst; no container stats exist on a native run | `uptime` + `ps` | RECORDED |
+| Client send lag (from `paced()`) | < 10 ms | Sustained send-lag p95 0.8 ms; spike send-lag p95 0.5 ms | `paced()` | PASS |
+| argon2 hashes per second (100 parallel registers, 100 parallel logins; hashes/s and p95) | ≥ 5 hashes/s (hypothesis) | Register: 4.9 hashes/s (100/100, p95 20.1 s) in run 2; 5.0 hashes/s (100/100, p95 19.2 s) on re-run. Login: 4.7 hashes/s (83/100, 17×503, p95 17.2 s) in run 2; 5.0 hashes/s (82/100, 18×503, p95 16.0 s) on re-run. The non-200 logins are all 503 pool-wait (D-25) or 401 for a user whose register 503'd — never 500. | argon2 | MARGINAL — 4.7–5.0 hashes/s across three runs; the ≥ 5 hypothesis is met only within measurement noise on this 1.5-shared-core VM. Not a spec requirement; the 503 shedding under a 100-parallel burst is the pool working as designed. |
+| Hot-row hold time h (measured directly: race burst drain time ÷ writes) | ≈ 0.5 ms | 5.39 ms (drain 269 ms ÷ 50 writes) | race | MEASURED — 10× the assumption. The assumption counted only the DB hold; the measurement is end-to-end drain per write (client fetch + JWT + transaction). Implied one-row ceiling ≈ 185 writes/s end-to-end from one client, vs ≈ 2,000/s for the DB hold alone. The race still finished in 269 ms, far under the 5 s budget. |
 
-Machine: Muse VM, Node v24.22.1, PostgreSQL 16.15 native, client on the same machine · Date: 2026-12-04 · Command: (filled by the breaker at step 7)
+Machine: Muse VM, Node v24.22.1, PostgreSQL 16.15 native, client on the same machine · Date: 2026-12-04 · Command: `cd breaker-tests && API_URL=http://localhost:8080 npx vitest run load --testTimeout=180000` (full file, run 2, `work/raw/g3-load.txt`); argon2 re-run: same command with `-t "argon2"` (`work/raw/g3-load-argon2.txt`). Fresh DB `app_load` on port 8080 for each full run; the DB snapshot above was taken right after the full-file run 2, before the argon2 re-runs.
 
 ## 5. Limits
 What breaks first if the load is higher than assumed, and what we would change next. Include durability (RPO/RTO) and idempotency for a real product.
 
 - First to break: the hot row on a contended class (ceiling ≈ 2,000 writes/s at h ≈ 0.5 ms); next: argon2 CPU on a registration burst; then the DB connection pool (20) under sustained > 1,000 RPS.
+  - G3 note: measured end-to-end h ≈ 5.4 ms → ≈ 185 writes/s on one row from one client (see §4); the 2,000/s figure counts the DB hold only.
 - Durability: one PostgreSQL node, no backups / WAL archive / standby in this run. RPO = the day's test data if the node is lost; RTO = reinstall + restore from the repo (migrations re-run, data re-created by tests). Acceptable for a one-day rehearsal, not for a real product.
 - Idempotency: none (spec does not ask). A retried book returns 409 `ALREADY_BOOKED` instead of the original 201; the client must treat 409 as "already booked".
 

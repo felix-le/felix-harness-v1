@@ -1,0 +1,14 @@
+
+ RUN  v3.2.7 /home/hatch/workspace/felix-harness-v1/breaker-tests
+
+stdout | load/capacity.test.ts > capacity (G3) > argon2: 100 parallel registers + 100 parallel logins
+[argon2] register ok=100/100 503=0 5.0 hashes/s p95=19192ms | login ok=82 statuses=[[200,82],[503,18]] 5.0 hashes/s p95=15991ms
+
+ ✓ load/capacity.test.ts (5 tests | 4 skipped) 36880ms
+   ✓ capacity (G3) > argon2: 100 parallel registers + 100 parallel logins  36493ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 4 skipped (5)
+   Start at  00:52:15
+   Duration  37.62s (transform 92ms, setup 0ms, collect 85ms, tests 36.88s, environment 0ms, prepare 232ms)
+

@@ -1,0 +1,53 @@
+
+ RUN  v3.2.7 /home/hatch/workspace/felix-harness-v1/breaker-tests
+
+stdout | load/capacity.test.ts > capacity (G3) > sustained: 20 RPS x 60 s, 60% writes, p95 < 300 ms, 0 x 5xx
+[sustained] count=1200 ok=1200 p50=4.1ms p95=6.9ms max=24.0ms 4xx=0 5xx=0 network=0 sendLagP95=0.8ms
+
+stdout | load/capacity.test.ts > capacity (G3) > spike: 50 RPS x 10 s, p95 < 1 s, 0 x 5xx
+[spike] count=500 ok=500 p50=3.2ms p95=5.5ms max=12.8ms 4xx=0 5xx=0 network=0 sendLagP95=0.5ms
+
+stdout | load/capacity.test.ts > capacity (G3) > race: 50 parallel books on a capacity-1 class -> 1x201 + 49x409, confirmed_count 1
+[race] statuses=[[409,49],[201,1]] drainMs=269 h=5.39ms confirmed_count=1 5xx=0
+
+stdout | load/capacity.test.ts > capacity (G3) > argon2: 100 parallel registers + 100 parallel logins
+[argon2] register ok=100/100 503=0 4.9 hashes/s p95=20101ms | login ok=83 4.7 hashes/s p95=17156ms
+
+stdout | load/capacity.test.ts > capacity (G3) > largest response body seen
+[body] largest response body seen: 4858 bytes
+
+ ❯ load/capacity.test.ts (5 tests | 1 failed) 129915ms
+   ✓ capacity (G3) > sustained: 20 RPS x 60 s, 60% writes, p95 < 300 ms, 0 x 5xx  59959ms
+   ✓ capacity (G3) > spike: 50 RPS x 10 s, p95 < 1 s, 0 x 5xx  9987ms
+   ✓ capacity (G3) > race: 50 parallel books on a capacity-1 class -> 1x201 + 49x409, confirmed_count 1  21118ms
+   × capacity (G3) > argon2: 100 parallel registers + 100 parallel logins 38196ms
+     → expected 83 to be 100 // Object.is equality
+   ✓ capacity (G3) > largest response body seen 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  load/capacity.test.ts > capacity (G3) > argon2: 100 parallel registers + 100 parallel logins
+AssertionError: expected 83 to be 100 // Object.is equality
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 100[39m
+[31m+ 83[39m
+
+ ❯ load/capacity.test.ts:135:21
+    133|     // Every successfully registered user logs in; a register that 503…
+    134|     // user, so its login 404s. The server must stay alive through the…
+    135|     expect(loginOk).toBe(regOk);
+       |                     ^
+    136|     expect((await api("GET", "/health")).status).toBe(200);
+    137|   }, 180_000);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 passed (5)
+   Start at  00:48:41
+   Duration  130.70s (transform 112ms, setup 0ms, collect 106ms, tests 129.91s, environment 0ms, prepare 236ms)
+

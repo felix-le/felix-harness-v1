@@ -12,3 +12,4 @@ One row per check, all 7 columns in this order: Check | Command | Exit | Pass / 
 | Step7 db-stop (manual) | NOT RUN — needs docker compose stop/start db; containers cannot run on this VM | — | 0 / 0 / 1 | breaker step7 | 19:24 | ran |
 | G3-pre maker suite GREEN @ab84ba0 | DATABASE_URL='postgres://postgres:dev@localhost:5432/app_g3pre' npx vitest run tests/auth.test.ts tests/book.test.ts tests/bookings.test.ts tests/classes.test.ts tests/edge.test.ts tests/smoke.test.ts tests/waitlist.test.ts | 0 | 62 / 0 / 0 | breaker G3-pre | 19:31 | ran |
 | G3-pre invariant queries | psql app_g3pre: I1b/I2/I13/I11 checks — 0 violations | 0 | 0 violations / 0 / 0 | breaker G3-pre | 19:31 | ran |
+| Step8 check-layout (after 4 fixes) | python3 tools/check-layout.py --phase step8 | 1 | 0 / 1 / 0 | breaker step8 | 19:44 | ran |
