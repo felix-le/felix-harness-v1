@@ -6,10 +6,14 @@ Booking API for fitness classes: register, log in, list classes, book a seat, an
 **Run:** `docker compose up` → API on http://localhost:8080 (`GET /health`).
 **Test:** `docker compose run --build --rm test` (unit/API) · `npm --prefix breaker-tests ci && npm --prefix breaker-tests test` (black-box, app must be running).
 
-> **Live status:** J7 openapi + docs · Last updated 18:30 ET · Last green commit `e06f3f5` · 6 jobs done · 8 defects found, 7 fixed
+> **Live status:** Twist 1 done (G2 PASS) · Last updated 19:15 ET · Last green commit `643d2f8` · 62/62 tests green
 > This README is updated in real time during the run, at every job and gate boundary. Every number links to its source file.
 
 Built by Claude Code agents under a maker/breaker harness (harness 2.0.0): overview with the flow diagram and every agent: [docs/HARNESS-OVERVIEW.md](docs/HARNESS-OVERVIEW.md) · [harness.html](harness.html) · [beginning.html](beginning.html) · [docs/agents.html](docs/agents.html) · [docs/flow.html](docs/flow.html); details: [docs/HARNESS.md](docs/HARNESS.md).
+
+## Twist 1 — waitlist + 60-min cancellation window (G2 PASS, 19:06 ET)
+
+Mid-day twist, applied after the base spec was green. New endpoints `POST /classes/:id/waitlist`, `GET /classes/:id/waitlist`, `DELETE /classes/:id/waitlist` (positions 1, 2, 3…, auto-promotion of the earliest waitlisted user on cancel) and a 60-minute cancellation window (`409 CANCELLATION_CLOSED` within 60 min of `starts_at`, superseding the old `CLASS_STARTED` for cancel). Full story: [docs/TWIST-LOG.md](docs/TWIST-LOG.md) · delta: [work/twist-delta-1.md](work/twist-delta-1.md) · gate: [work/gates/gate-G2.md](work/gates/gate-G2.md). Merged `47d072f` (TW1) + `643d2f8` (TW2); suite 62/62 green.
 
 ## For judges — run and test with Docker
 
