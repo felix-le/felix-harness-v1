@@ -1,8 +1,9 @@
-FAIL check-layout.py --phase submit (45 problem(s)):
+FAIL check-layout.py --phase submit (47 problem(s)):
   - unexpected top-level entry: reports (from reports/CAPACITY.md)
   - unexpected top-level entry: reports (from reports/CONTRACT.md)
   - unexpected top-level entry: reports (from reports/DECISIONS.md)
   - unexpected top-level entry: reports (from reports/FINAL-REPORT.md)
+  - unexpected top-level entry: reports (from reports/METRICS.md)
   - unexpected top-level entry: reports (from reports/README.md)
   - unexpected top-level entry: reports (from reports/STATUS.md)
   - unexpected top-level entry: reports (from reports/TWIST-LOG.md)
@@ -15,18 +16,18 @@ FAIL check-layout.py --phase submit (45 problem(s)):
   - unexpected top-level entry: reports (from reports/domain-invariants.md)
   - unexpected top-level entry: reports (from reports/gate-G1.md)
   - unexpected top-level entry: reports (from reports/gate-G2.md)
+  - unexpected top-level entry: reports (from reports/gate-G3.md)
   - unexpected top-level entry: reports (from reports/plan.md)
   - unexpected top-level entry: reports (from reports/preflight.md)
   - unexpected top-level entry: reports (from reports/session-index.md)
   - unexpected top-level entry: reports (from reports/session-log.md)
-  - missing required file: ending.html
-  - missing required file: work/gates/gate-G3.md
   - missing required group: chat-logs/**/*.jsonl
   - unexpected file: docs/FINAL-REPORT.md
   - unexpected file: reports/CAPACITY.md
   - unexpected file: reports/CONTRACT.md
   - unexpected file: reports/DECISIONS.md
   - unexpected file: reports/FINAL-REPORT.md
+  - unexpected file: reports/METRICS.md
   - unexpected file: reports/README.md
   - unexpected file: reports/STATUS.md
   - unexpected file: reports/TWIST-LOG.md
@@ -39,6 +40,7 @@ FAIL check-layout.py --phase submit (45 problem(s)):
   - unexpected file: reports/domain-invariants.md
   - unexpected file: reports/gate-G1.md
   - unexpected file: reports/gate-G2.md
+  - unexpected file: reports/gate-G3.md
   - unexpected file: reports/plan.md
   - unexpected file: reports/preflight.md
   - unexpected file: reports/session-index.md

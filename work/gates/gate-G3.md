@@ -35,7 +35,7 @@ The literal lifecycle rule would make the layout FAIL a degraded submission (`NO
 
 1. `--phase g3` fails on 42 problems, but 40 of them are one folder: the user-ordered `reports/` handover folder (20× "unexpected top-level entry: reports" + 20× "unexpected file: reports/*"). It exists by explicit user order (18:35 ET) and is the point of the handover. Deleting it would break the order. Recorded as D-30.
 2. The remaining 2 are `tools/gen-openapi.ts` (D-29: the TARGET-TREE tools allow-list omits the J7 generator tool) and `docs/FINAL-REPORT.md` (D-32: the docs allow-list has no final-report line, yet the task requires that exact path). Both files stay by design; both are template staleness, neither is an app defect.
-3. `--phase submit` adds 3 more problems: `ending.html` and `work/gates/gate-G3.md` were missing at the time of the run (both are created now, before the tag), and the `chat-logs/**/*.jsonl` group (D-33: simulation-only — no real Claude Code sessions exist on this VM, so the manual `.md` export is the only log; the required `.md` files are present).
+3. `--phase submit` added 3 more problems at first (45 total): `ending.html` and `work/gates/gate-G3.md` were missing at the time of the run (both are created now, before the tag), and the `chat-logs/**/*.jsonl` group (D-33: simulation-only — no real Claude Code sessions exist on this VM, so the manual `.md` export is the only log; the required `.md` files are present). Post-commit re-run: **47 problems** (`work/raw/g3-layout-submit-final.txt`) — the same 4 root causes; +2 because the `gate-G3.md` + `METRICS.md` copies joined `reports/`.
 4. The clean-clone compose check (`docker compose up` on a clone → `/health` + maker tests) cannot run on this VM at all (containers cannot start). That is the known native deviation (checklist #6, SKIPPED), not a layout failure — and the tool's own `--clean-clone` git comparison passed.
 
 The layout failures are therefore all harness-template staleness, an explicit user order, or simulation-only gaps — not app defects. The app itself is green on every measured check. Verdict: **SUBMIT with the layout exceptions documented** (D-29, D-30, D-32, D-33). The parent agent / Felix can still overrule this.
@@ -56,7 +56,7 @@ The layout failures are therefore all harness-template staleness, an explicit us
 
 ## Verdict
 
-**G3: SUBMIT.** Last green commit `88016bc` (maker 62/62 + load 5/5 + invariants 0 real violations). Next: `ending.html` via `tools/make-ending.py`, `check-layout --phase submit` re-run (expected: FAIL on the documented exceptions only), tag `submission`, push to GitHub.
+**G3: SUBMIT.** Last green commit `88016bc` (maker 62/62 + load 5/5 + invariants 0 real violations). Layout `--phase submit` final re-run: FAIL, 47 problems, same 4 documented root causes. Next: tag `submission`, push to GitHub.
 
 ## Missed
 

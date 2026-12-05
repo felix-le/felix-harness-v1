@@ -30,3 +30,4 @@ One row per check, all 7 columns in this order: Check | Command | Exit | Pass / 
 | Pre-G3 #10 raw output | work/raw/ holds the Vitest output of the G3 runs (g3-load.txt, g3-load-argon2.txt, g3-final-maker.txt, g3pre-maker.txt, step7-kit-run1/2.txt) | 0 | 1 / 0 / 0 | breaker G3 | 20:01 | ran |
 | Pre-G3 #11 METRICS and cost | docs/METRICS.md cost section filled (n/a in simulation — no real Claude Code ran) | 0 | 1 / 0 / 0 | breaker G3 | 20:01 | ran |
 | Pre-G3 #12 layout check | python3 tools/check-layout.py --phase g3 --clean-clone → FAIL 42 problems (work/raw/g3-layout-g3.txt); the tool's --clean-clone is a git-clone file-list comparison and it PASSED (no differs line) — the 42 are layout allow-list problems only; the compose-up clean-machine check is #6, already skipped | 1 | 0 / 1 / 0 | breaker G3 | 20:01 | ran |
+| G3 layout submit (final, committed tree) | python3 tools/check-layout.py --phase submit | 1 | 0 / 47 / 0 | breaker G3 | 20:05 | ran |

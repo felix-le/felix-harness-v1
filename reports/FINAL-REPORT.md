@@ -13,7 +13,7 @@
 - Maker suite **62/62 green**; load suite **5/5 green** (sustained p95 6.9 ms, spike p95 5.5 ms, race 1×201 + 49×409, argon2 ≈ 5 hashes/s).
 - Framework kit: **11 passed / 6 failed** — the 6 failures are 4 known spec-vs-kit conflicts (D-21/D-23, SPEC wins), 1 kit-design flaw (D-25), 1 timing flake (D-26). None is an app defect.
 - 3 real app defects were found and fixed during the run (F1 `cancelled_at`, X15 `text/plain` → 415, D-24 is harness-side). 0 open spec defects at submit.
-- Layout check `--phase submit` fails on exactly 2 items, both harness-template staleness / an explicit user order (D-29 `tools/gen-openapi.ts`, D-30 `reports/`). They are documented, not hidden, and do not block submission.
+- Layout check `--phase submit` fails on exactly 4 root causes, both harness-template staleness / explicit user orders / simulation-only gaps (D-29 `tools/gen-openapi.ts`, D-30 `reports/`, D-32 `docs/FINAL-REPORT.md`, D-33 jsonl group). They are documented, not hidden, and do not block submission.
 
 ## 2. What passed
 
@@ -44,7 +44,7 @@
 | `manual/db-stop.test.ts` | not run | **Simulation-only.** Needs Docker to stop the DB container; containers cannot run on this VM. |
 | `docker compose up` / clean-clone compose check | not run | **Simulation-only.** Same reason. Compose files ship (J1, scaffold recipe) but were never executed here. |
 | Argon2 hypothesis ≥ 5 hashes/s | marginal (4.7–5.0) | **Measurement, not a defect.** The hypothesis was a guess; the VM has 1.5 shared cores. No spec requirement exists for the argon2 rate. |
-| Layout `--phase submit` | 2 items | **Harness error (D-29/D-30).** `tools/gen-openapi.ts` missing from the TARGET-TREE allow-list; user-ordered `reports/` folder not in the root allow-list. Both stay by design. |
+| Layout `--phase submit` | 47 problems across 4 root causes (D-29 gen-openapi.ts, D-30 `reports/` folder, D-32 `docs/FINAL-REPORT.md`, D-33 jsonl group) | **Harness error + simulation-only (D-29/D-30/D-32/D-33).** The 2 layout items from the step-8 run became 4 root causes at submit; every one is template staleness, an explicit user order, or a missing-Claude-Code artifact — not an app defect. |
 
 No app defect is open at submit.
 
