@@ -1,0 +1,11 @@
+# Docs job — step 8 (rounds 1–2)
+
+- **Tier:** docs job (T2-equivalent). Round 1: 19:28–19:31 ET; round 2: 19:35–19:40 ET.
+- **Branch / worktree / port:** round 1 `job/docs-step8` · `~/workspace/wt-docs-step8`; round 2 `job/docs-step8-r2` · `~/workspace/wt-docs-step8r2`; README walkthrough server port 8080 (DB `app_walk`, verified empty first).
+- **R ids:** none (docs only; no app code).
+- **Round 1 files:** `tools/gen-openapi.ts` (ERRORS + PROTECTED + CREATED tables extended for the 3 waitlist endpoints; cancel 409 corrected `CLASS_STARTED` → `CANCELLATION_CLOSED`), `docs/openapi.json` (regenerated: 9 paths, 13 operations), `README.md` (real clone URL, Try-it walkthrough run for real 19:28 ET, How-this-was-built table, API table waitlist rows + `CANCELLATION_CLOSED`, Honest limits), `docs/TIMELINE.md`, `docs/METRICS.md`, `docs/TRACEABILITY.md`, `docs/BEYOND-SPEC.md`, `docs/HARNESS.md` (§4b defect table).
+- **Round 2 files (doc-review fixes):** `docs/CONTRACT.md` + `README.md` + `docs/TRACEABILITY.md` (flat booking shape, D-28), `README.md` (walkthrough `limit` 5, live-status SHA `ab84ba0`, G3 row placeholder removed), `docs/METRICS.md` (3 real defects, template comment deleted), `docs/DECISIONS.md` (D-28), `work/reviews/doc-review-step8.md`.
+- **Tests that must pass:** regeneration identical on re-run; maker suite re-run after the merge (tools/ is outside the G3-reuse allowlist): 62/62 green on `ab84ba0` (DB `app_g3pre`), invariant queries 0 violations — recorded in `work/checks.md`.
+- **Breakers:** doc-reviewer (Gemini, `work/reviews/doc-review-step8.md`): round 1 PASS WITH FINDINGS (7 findings: 6 applied, 1 declined with reason — the `:id` `uuid` notation is consistent across the table); round 2 PASS (all fixes confirmed). Raw outputs: `work/raw/gemini-doc-review-step8.txt`, `work/raw/gemini-doc-review-step8-r2.txt`.
+- **Result:** round 1 merged `ab84ba0`; round 2 merged `0a55d37`.
+- **Open item:** `tools/gen-openapi.ts` is not in `TARGET-TREE.md`'s tools allow-list, so `check-layout.py --phase step8` still FAILs on that one item after the 4 fixable items were created (LICENSE, `work/INDEX.md`, `work/usage-log.md`, `work/jobs/*.md`) — recorded as harness finding D-29. The file stays: deleting it would break OpenAPI regeneration.

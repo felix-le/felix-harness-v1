@@ -1,0 +1,85 @@
+
+ RUN  v3.2.7 /home/hatch/workspace/felix-harness-v1/breaker-tests
+
+stdout | framework.test.ts > framework: routing, ids and enumeration (every spec) > id above Node's header limit (~16 KB): 431 is information only; never 414 or 5xx
+[info] id of 20000 chars → 431 from Node (above the header limit, not a failure)
+
+ ❯ framework.test.ts (17 tests | 6 failed) 31523ms
+   ✓ framework: routing, ids and enumeration (every spec) > unknown route without token → 404 in the CONTRACT error shape (no global auth) 48ms
+   × framework: routing, ids and enumeration (every spec) > id of 3000 chars: never 414 / framework body; auth → 401 without token, 404 with; no auth → 404 461ms
+     → expected status 404, got 400: {"error":"VALIDATION","message":"Invalid id"}
+   × framework: routing, ids and enumeration (every spec) > id of 9000 chars: never 414 / framework body; auth → 401 without token, 404 with; no auth → 404 408ms
+     → expected status 404, got 400: {"error":"VALIDATION","message":"Invalid id"}
+   × framework: routing, ids and enumeration (every spec) > id of 15000 chars: never 414 / framework body; auth → 401 without token, 404 with; no auth → 404 400ms
+     → expected status 404, got 400: {"error":"VALIDATION","message":"Invalid id"}
+   ✓ framework: routing, ids and enumeration (every spec) > id above Node's header limit (~16 KB): 431 is information only; never 414 or 5xx 57ms
+   × framework: routing, ids and enumeration (every spec) > enumeration: missing id and wrong-format id → the same 404 and the same error code 341ms
+     → expected status 404, got 400: {"error":"VALIDATION","message":"Invalid id"}
+   ✓ framework: routing, ids and enumeration (every spec) > id route, other CONTRACT methods (idRouteMethods): missing and wrong-format id → 404, never 5xx  384ms
+   × framework: contention (cards C2 / C3) > n parallel writes on one contended resource → 0 × 5xx (conflicts are 409 or retried, never 500/503) 6405ms
+     → getToken: register -> 503 {"error":"SERVICE_UNAVAILABLE","message":"Service unavailable"}
+   ✓ framework: tokens (C1 token / roles) > token signed with a wrong secret → 401 88ms
+   ✓ framework: tokens (C1 token / roles) > alg:none token → 401 82ms
+   × framework: input > NUL byte (\u0000) in a string field → 400, never 500 10006ms
+     → The operation was aborted due to timeout
+   ✓ framework: non-JSON success routes > each nonJson route: right status, header present, body is not the JSON error shape 0ms
+   ✓ framework: body limit and stalled bodies > oversize body with Content-Length (> 10240 B) → 413, readable  1421ms
+   ✓ framework: body limit and stalled bodies > oversize chunked body → 413, readable in ≥ 90% of 20 tries (never 2xx/5xx)  711ms
+   ✓ framework: body limit and stalled bodies > stalled body (declares 50 MB, sends nothing): socket closes, /health stays responsive  5399ms
+   ✓ framework: body limit and stalled bodies > stalled body under the limit (declares 20 KB, sends 100 B): closed within requestTimeout  5303ms
+   ✓ framework: body limit and stalled bodies > /health is 200 after the bad requests above 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  framework.test.ts > framework: routing, ids and enumeration (every spec) > id of 3000 chars: never 414 / framework body; auth → 401 without token, 404 with; no auth → 404
+ FAIL  framework.test.ts > framework: routing, ids and enumeration (every spec) > id of 9000 chars: never 414 / framework body; auth → 401 without token, 404 with; no auth → 404
+ FAIL  framework.test.ts > framework: routing, ids and enumeration (every spec) > id of 15000 chars: never 414 / framework body; auth → 401 without token, 404 with; no auth → 404
+Error: expected status 404, got 400: {"error":"VALIDATION","message":"Invalid id"}
+ ❯ expectError helpers.ts:56:11
+     54| export function expectError(res: Res, status: number, code?: string): …
+     55|   if (res.status !== status) {
+     56|     throw new Error(`expected status ${status}, got ${res.status}: ${r…
+       |           ^
+     57|   }
+     58|   const c = errorCodeOf(res.body);
+ ❯ framework.test.ts:73:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  framework.test.ts > framework: routing, ids and enumeration (every spec) > enumeration: missing id and wrong-format id → the same 404 and the same error code
+Error: expected status 404, got 400: {"error":"VALIDATION","message":"Invalid id"}
+ ❯ expectError helpers.ts:56:11
+     54| export function expectError(res: Res, status: number, code?: string): …
+     55|   if (res.status !== status) {
+     56|     throw new Error(`expected status ${status}, got ${res.status}: ${r…
+       |           ^
+     57|   }
+     58|   const c = errorCodeOf(res.body);
+ ❯ framework.test.ts:93:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  framework.test.ts > framework: contention (cards C2 / C3) > n parallel writes on one contended resource → 0 × 5xx (conflicts are 409 or retried, never 500/503)
+Error: getToken: register -> 503 {"error":"SERVICE_UNAVAILABLE","message":"Service unavailable"}
+ ❯ getToken routes.ts:36:33
+     34|   const password = "secret123";
+     35|   const reg = await api("POST", "/auth/register", { email, password, n…
+     36|   if (reg.status !== 201) throw new Error(`getToken: register -> ${reg…
+       |                                 ^
+     37|   const login = await api("POST", "/auth/login", { email, password });
+     38|   if (login.status !== 200 || !login.body?.token) throw new Error(`get…
+ ❯ Object.run routes.ts:76:21
+ ❯ framework.test.ts:117:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  framework.test.ts > framework: input > NUL byte (\u0000) in a string field → 400, never 500
+TimeoutError: The operation was aborted due to timeout
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  6 failed | 11 passed (17)
+   Start at  00:23:09
+   Duration  32.19s (transform 106ms, setup 0ms, collect 135ms, tests 31.52s, environment 0ms, prepare 149ms)
+

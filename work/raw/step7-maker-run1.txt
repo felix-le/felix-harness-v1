@@ -1,0 +1,70 @@
+
+ RUN  v3.2.7 /home/hatch/workspace/felix-harness-v1
+
+(node:44215) [FSTDEP022] FastifyWarning: The router options for maxParamLength property access is deprecated. Please use "options.routerOptions" instead for accessing router options. The router options will be removed in `fastify@6`.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:44222) [FSTDEP022] FastifyWarning: The router options for maxParamLength property access is deprecated. Please use "options.routerOptions" instead for accessing router options. The router options will be removed in `fastify@6`.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:44216) [FSTDEP022] FastifyWarning: The router options for maxParamLength property access is deprecated. Please use "options.routerOptions" instead for accessing router options. The router options will be removed in `fastify@6`.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ tests/auth.test.ts (11 tests) 8668ms
+   ✓ J2 auth > register -> 201 {user} without password_hash  1017ms
+   ✓ J2 auth > duplicate email -> 409 CONFLICT  991ms
+   ✓ J2 auth > two parallel registrations with the same email -> 1x201 + 1x409 (X2)  803ms
+   ✓ J2 auth > email case variants are the same user -> 409 (C1 attack case)  1295ms
+   ✓ J2 auth > login accepts a different-case email (normalization)  1310ms
+   ✓ J2 auth > unknown extra field on register is ignored (D9)  567ms
+   ✓ J2 auth > login -> 200 {token}; token verifies with sub = user id  1130ms
+   ✓ J2 auth > wrong password vs wrong email -> identical 401 (X20)  1086ms
+(node:46159) [FSTDEP022] FastifyWarning: The router options for maxParamLength property access is deprecated. Please use "options.routerOptions" instead for accessing router options. The router options will be removed in `fastify@6`.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ tests/bookings.test.ts (14 tests) 16448ms
+   ✓ J5 bookings > list shows only my bookings, newest first (X3)  1695ms
+   ✓ J5 bookings > list pagination + status filter; bad status -> 400 (D4)  998ms
+   ✓ J5 bookings > get own -> 200; other user's -> 404, never 403 (X4)  1493ms
+   ✓ J5 bookings > cancel -> 200 CANCELLED, frees the spot; cancel again -> 409 ALREADY_CANCELLED  696ms
+   ✓ J5 bookings > confirmed booking shows cancelled_at null (F1)  590ms
+   ✓ J5 bookings > cancel another user's booking -> 404 (X5); unknown -> 404; malformed -> 400; no token -> 401  1109ms
+   ✓ J5 bookings > cancel a started class -> 409 CANCELLATION_CLOSED (B1/X10: twist supersedes CLASS_STARTED)  690ms
+   ✓ J5 bookings > cancel frees the spot: another user can book after (X6); same user can re-book after cancelling  1292ms
+   ✓ J5 bookings > cancel within 60 min of start -> 409 CANCELLATION_CLOSED (X24)  522ms
+   ✓ J5 bookings > cancel 2 h before start -> 200 (X24)  587ms
+   ✓ J5 bookings > already-cancelled beats the window: second cancel -> ALREADY_CANCELLED  603ms
+   ✓ J5 bookings > cancel promotes the earliest waitlisted user; counter unchanged (X23)  1887ms
+   ✓ J5 bookings > promotion chains: cancelling the promoted booking promotes the next (X23)  1899ms
+   ✓ J5 bookings > a direct book cannot steal a freed spot while the waitlist is non-empty (X26)  1910ms
+ ✓ tests/book.test.ts (8 tests) 6895ms
+   ✓ J4 book > book -> 201 with the booking  900ms
+   ✓ J4 book > book without a token -> 401  583ms
+   ✓ J4 book > book unknown class -> 404; malformed id -> 400  591ms
+   ✓ J4 book > second book by the same user -> 409 ALREADY_BOOKED (class not full)  615ms
+   ✓ J4 book > book a full class -> 409 CLASS_FULL  1172ms
+   ✓ J4 book > full beats already-booked: same user re-books a full class -> CLASS_FULL (spec rule order)  517ms
+   ✓ J4 book > book a started class -> 422 CLASS_STARTED  605ms
+   ✓ J4 book > X1 race: 50 parallel books for the last seat of a capacity-1 class -> exactly 1x201 + 49x409 CLASS_FULL, confirmed_count = 1  1315ms
+(node:47839) [FSTDEP022] FastifyWarning: The router options for maxParamLength property access is deprecated. Please use "options.routerOptions" instead for accessing router options. The router options will be removed in `fastify@6`.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:47998) [FSTDEP022] FastifyWarning: The router options for maxParamLength property access is deprecated. Please use "options.routerOptions" instead for accessing router options. The router options will be removed in `fastify@6`.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ tests/edge.test.ts (8 tests) 1922ms
+ ✓ tests/classes.test.ts (9 tests) 2187ms
+(node:48407) [FSTDEP022] FastifyWarning: The router options for maxParamLength property access is deprecated. Please use "options.routerOptions" instead for accessing router options. The router options will be removed in `fastify@6`.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ tests/smoke.test.ts (2 tests) 587ms
+ ✓ tests/waitlist.test.ts (10 tests) 23682ms
+   ✓ TW1 waitlist > join a full class -> 201 with positions 1, 2, 3 in join order  3698ms
+   ✓ TW1 waitlist > join when a spot is free -> 409 SPOT_AVAILABLE  1469ms
+   ✓ TW1 waitlist > join an unknown class -> 404; malformed uuid -> 400; no token -> 401  1817ms
+   ✓ TW1 waitlist > join a started class -> 422 CLASS_STARTED  1187ms
+   ✓ TW1 waitlist > join twice -> 409 ALREADY_WAITLISTED  1518ms
+   ✓ TW1 waitlist > join with a CONFIRMED booking -> 409 ALREADY_BOOKED (D-T1)  1078ms
+   ✓ TW1 waitlist > rule order: a free spot beats ALREADY_BOOKED and ALREADY_WAITLISTED  1704ms
+   ✓ TW1 waitlist > GET waitlist -> position asc, paginated; unknown class 404; no token 401  3128ms
+   ✓ TW1 waitlist > DELETE waitlist -> 200, positions compact; second delete -> 404  2986ms
+   ✓ TW1 waitlist > 10 parallel joins on a full class -> 10x201, positions exactly 1-10 (X25)  4713ms
+
+ Test Files  7 passed (7)
+      Tests  62 passed (62)
+   Start at  00:22:41
+   Duration  25.58s (transform 1.27s, setup 0ms, collect 7.10s, tests 60.39s, environment 2ms, prepare 1.92s)
+
