@@ -12,6 +12,7 @@ export const classStarted = (statusCode = 422, m = 'Class has started') => new A
 export const classFull = (m = 'Class is full') => new AppError(409, 'CLASS_FULL', m);
 export const alreadyBooked = (m = 'Already booked') => new AppError(409, 'ALREADY_BOOKED', m);
 export const alreadyCancelled = (m = 'Already cancelled') => new AppError(409, 'ALREADY_CANCELLED', m);
+export const cancellationClosed = (m = 'Cancellation window closed') => new AppError(409, 'CANCELLATION_CLOSED', m);
 export const spotAvailable = (m = 'A spot is available; book instead') => new AppError(409, 'SPOT_AVAILABLE', m);
 export const alreadyWaitlisted = (m = 'Already on the waitlist') => new AppError(409, 'ALREADY_WAITLISTED', m);
 export const unavailable = (m = 'Service unavailable') => new AppError(503, 'SERVICE_UNAVAILABLE', m);

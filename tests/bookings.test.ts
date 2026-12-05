@@ -172,14 +172,14 @@ describe('J5 bookings', () => {
     expect((await cancel(bk)).statusCode).toBe(401);
   });
 
-  it('cancel a started class -> 409 CLASS_STARTED', async () => {
+  it('cancel a started class -> 409 CANCELLATION_CLOSED (B1/X10: twist supersedes CLASS_STARTED)', async () => {
     const a = await makeUser();
     const classId = await makeClass(a.token);
     const bk = await book(classId, a.token);
     await pool.query("UPDATE classes SET starts_at = now() - interval '1 hour' WHERE id = $1", [classId]);
     const res = await cancel(bk, a.token);
     expect(res.statusCode).toBe(409);
-    expect(res.json().error).toBe('CLASS_STARTED');
+    expect(res.json().error).toBe('CANCELLATION_CLOSED');
   });
 
   it('cancel frees the spot: another user can book after (X6); same user can re-book after cancelling', async () => {
@@ -196,5 +196,116 @@ describe('J5 bookings', () => {
     expect((await cancel(bkB, b.token)).statusCode).toBe(200);
     const again = await app.inject({ method: 'POST', url: `/classes/${classId}/book`, headers: { authorization: `Bearer ${a.token}` } });
     expect(again.statusCode).toBe(201);
+  });
+
+  // ---- Twist 1 (TW2): cancellation window + auto-promotion ----
+
+  const soon = (mins: number) => new Date(Date.now() + mins * 60_000).toISOString();
+
+  const joinWaitlist = (classId: string, token: string) =>
+    app.inject({ method: 'POST', url: `/classes/${classId}/waitlist`, headers: { authorization: `Bearer ${token}` } });
+
+  const listWaitlist = async (classId: string, token: string) => {
+    const res = await app.inject({ method: 'GET', url: `/classes/${classId}/waitlist`, headers: { authorization: `Bearer ${token}` } });
+    expect(res.statusCode).toBe(200);
+    return res.json();
+  };
+
+  const myBookingFor = async (token: string, classId: string) => {
+    const res = await app.inject({ method: 'GET', url: '/bookings', headers: { authorization: `Bearer ${token}` } });
+    expect(res.statusCode).toBe(200);
+    return res.json().items.find((b: any) => b.class_id === classId);
+  };
+
+  it('cancel within 60 min of start -> 409 CANCELLATION_CLOSED (X24)', async () => {
+    const a = await makeUser();
+    const classId = await makeClass(a.token, 1, soon(30));
+    const bk = await book(classId, a.token);
+    const res = await cancel(bk, a.token);
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toMatchObject({ error: 'CANCELLATION_CLOSED' });
+    // The booking is still CONFIRMED: the failed cancel changed nothing.
+    const kept = await myBookingFor(a.token, classId);
+    expect(kept.status).toBe('CONFIRMED');
+  });
+
+  it('cancel 2 h before start -> 200 (X24)', async () => {
+    const a = await makeUser();
+    const classId = await makeClass(a.token, 1, soon(120));
+    const bk = await book(classId, a.token);
+    const res = await cancel(bk, a.token);
+    expect(res.statusCode).toBe(200);
+    expect(res.json().status).toBe('CANCELLED');
+  });
+
+  it('already-cancelled beats the window: second cancel -> ALREADY_CANCELLED', async () => {
+    const a = await makeUser();
+    const classId = await makeClass(a.token, 1, soon(120));
+    const bk = await book(classId, a.token);
+    expect((await cancel(bk, a.token)).statusCode).toBe(200);
+    // Move the class inside the window; the re-cancel must still report the state first.
+    await pool.query("UPDATE classes SET starts_at = now() + interval '30 minutes' WHERE id = $1", [classId]);
+    const res = await cancel(bk, a.token);
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toMatchObject({ error: 'ALREADY_CANCELLED' });
+  });
+
+  it('cancel promotes the earliest waitlisted user; counter unchanged (X23)', async () => {
+    const a = await makeUser();
+    const b = await makeUser();
+    const c = await makeUser();
+    const classId = await makeClass(a.token, 1);
+    const bkA = await book(classId, a.token);
+    expect((await joinWaitlist(classId, b.token)).statusCode).toBe(201);
+    expect((await joinWaitlist(classId, c.token)).statusCode).toBe(201);
+    const res = await cancel(bkA, a.token);
+    expect(res.statusCode).toBe(200);
+    // B now holds a CONFIRMED booking for the class (promotion is the only way in).
+    const bkB = await myBookingFor(b.token, classId);
+    expect(bkB).toBeDefined();
+    expect(bkB.status).toBe('CONFIRMED');
+    // The waitlist now holds only C, compacted to position 1.
+    const wl = await listWaitlist(classId, a.token);
+    expect(wl.total).toBe(1);
+    expect(wl.items[0]).toMatchObject({ user_id: c.userId, position: 1 });
+    // One out, one in: the counter never moved and the class is still full.
+    const cls = await app.inject({ method: 'GET', url: `/classes/${classId}` });
+    expect(cls.json()).toMatchObject({ confirmed_count: 1, spots_left: 0 });
+  });
+
+  it('promotion chains: cancelling the promoted booking promotes the next (X23)', async () => {
+    const a = await makeUser();
+    const b = await makeUser();
+    const c = await makeUser();
+    const classId = await makeClass(a.token, 1);
+    const bkA = await book(classId, a.token);
+    await joinWaitlist(classId, b.token);
+    await joinWaitlist(classId, c.token);
+    expect((await cancel(bkA, a.token)).statusCode).toBe(200);
+    const bkB = await myBookingFor(b.token, classId);
+    expect(bkB.status).toBe('CONFIRMED');
+    expect((await cancel(bkB.id, b.token)).statusCode).toBe(200);
+    const bkC = await myBookingFor(c.token, classId);
+    expect(bkC.status).toBe('CONFIRMED');
+    const wl = await listWaitlist(classId, a.token);
+    expect(wl.total).toBe(0);
+    const cls = await app.inject({ method: 'GET', url: `/classes/${classId}` });
+    expect(cls.json()).toMatchObject({ confirmed_count: 1, spots_left: 0 });
+  });
+
+  it('a direct book cannot steal a freed spot while the waitlist is non-empty (X26)', async () => {
+    const a = await makeUser();
+    const b = await makeUser();
+    const d = await makeUser();
+    const classId = await makeClass(a.token, 1);
+    const bkA = await book(classId, a.token);
+    expect((await joinWaitlist(classId, b.token)).statusCode).toBe(201);
+    expect((await cancel(bkA, a.token)).statusCode).toBe(200);
+    // The freed spot went to B, not to a new /book call.
+    const steal = await app.inject({ method: 'POST', url: `/classes/${classId}/book`, headers: { authorization: `Bearer ${d.token}` } });
+    expect(steal.statusCode).toBe(409);
+    expect(steal.json()).toMatchObject({ error: 'CLASS_FULL' });
+    const bkB = await myBookingFor(b.token, classId);
+    expect(bkB.status).toBe('CONFIRMED');
   });
 });
