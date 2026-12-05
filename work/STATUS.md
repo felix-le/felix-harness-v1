@@ -9,9 +9,9 @@
 | run_start | 17:19 ET |
 | Cards | C1 token + C2 + C3 + C4 |
 | Session | s1 |
-| Step | 9 (submit) — G3 DONE; next: ending page + tag `submission` + push |
+| Step | 9 (submit) — DONE; tagged `submission`, pushed to GitHub |
 | Gate | G3 SUBMIT (20:02 ET, with layout exceptions D-29/D-30/D-32/D-33 documented) |
-| Job | G3 gate written (`work/gates/gate-G3.md`): maker 62/62 + load 5/5 on 88016bc; layout --phase submit FAIL on the documented exceptions only |
+| Job | Submitted: maker 62/62 + load 5/5 on 88016bc; layout --phase submit FAIL 47 problems, 4 documented root causes; ending.html reads G3 SUBMIT |
 | Timebox | —' / —' |
 | Next fixed time | n/a in simulation (event-day fixed times do not apply); G3 gate, then tag `submission` + push |
 | Open escalations | none |
