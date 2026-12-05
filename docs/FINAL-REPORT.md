@@ -103,9 +103,9 @@ Every job's real start–end time and duration, from `work/logs/20261204-1719_2.
 | Fix D-24 PROFILE dup | 19:19 | 19:20 | 1 | TIMELINE; merge `78fe028` 19:20 |
 | Step 7 full break | 19:22 | 19:24 | 2 | TIMELINE; `work/breaks/break-step7.md` |
 | Step 8 docs | 19:28 | 19:42 | 14 | TIMELINE; last step-8 commit `b7a449e` 19:42 |
-| G3 submit gate | 19:44 | — | — | Load runs 19:44–19:51 (`work/raw/g3-load.txt`); gate + tag pending at the time this report was written — see `work/gates/gate-G3.md` for the final time |
+| G3 submit gate | 19:44 | 20:02 | 18 | Load runs 19:44–19:51 (`work/raw/g3-load.txt`); gate `work/gates/gate-G3.md` — SUBMIT |
 
-Total job time (excluding G3): **87 minutes**. Total wall clock 17:17 → ~20:10 ET is ≈ 173 minutes; the difference is the gaps between jobs (status reports to Felix, his replies and questions, the 19:16–19:19 wait before the D-24 fix, and the close-out tail after step 8). J7 ran 1 minute over its T2 10-minute timebox (11′); every T1 job stayed inside its 25-minute timebox.
+Total job time (including G3): **105 minutes**. Total wall clock 17:17 → ~20:10 ET is ≈ 173 minutes; the difference is the gaps between jobs (status reports to Felix, his replies and questions, the 19:16–19:19 wait before the D-24 fix, and the close-out tail after step 8). J7 ran 1 minute over its T2 10-minute timebox (11′); every T1 job stayed inside its 25-minute timebox.
 
 ## 7. Numbers (all `ran`, with sources)
 

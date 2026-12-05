@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hackathon Run — Ending</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#0b0f14;color:#e6edf3;max-width:920px;margin:2rem auto;padding:0 1rem;line-height:1.6;font-size:16px}
+a{color:#58a6ff}
+.card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:1rem 1.25rem;margin:1rem 0}
+.muted{color:#9da7b1;font-size:14px}
+.label{color:#9da7b1;font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+table{border-collapse:collapse;width:100%;margin:1rem 0}
+th,td{border:1px solid #30363d;padding:6px 8px;text-align:left;font-size:14px}
+th{background:#0d1117}
+pre,code{background:#0d1117;color:#e6edf3}
+pre{padding:10px;overflow:auto;border:1px solid #30363d;border-radius:6px}
+</style>
+</head>
+<body>
+<div class="card" style="border-color:#3fb950"><h1 style="margin:0">ALL DONE</h1><p style="font-size:18px;margin:.5rem 0 0"><strong>G3 SUBMIT</strong> · <span title="2026-12-05T01:00:01+00:00">20:00 ET</span> · no submission tag · jobs: 11 jobs: 10 T1 / 1 T2 (J7) / 0 T3 — J1–J7, fix F1, TW1, TW2, fix D-24 · tests (last full suite, pass/fail/skipped): see Metrics below</p><p class="muted">Sources: <a href="work/gates/gate-G3.md#L1">work/gates/gate-G3.md</a> · <a href="work/STATUS.md#L1">work/STATUS.md</a> · <a href="docs/METRICS.md#L1">docs/METRICS.md</a> · <a href="work/checks.md#L1">work/checks.md</a> · git log</p></div>
+<div class="card">
+<h1>Run Summary (Ending)</h1>
+<p><strong>Logs:</strong> <a href="work/logs/20261204-1718_preflight.md#L1">20261204-1718_preflight.md</a> <a href="work/logs/20261204-1719_2.0.0_s1.md#L1">20261204-1719_2.0.0_s1.md</a> · <strong>Usage log:</strong> <a href="work/usage-log.md#L1">work/usage-log.md</a></p>
+</div>
+<div class="card">
+<h2>Status (<a href="work/STATUS.md#L1">work/STATUS.md</a>)</h2>
+<table><tbody><tr><td><a href="work/STATUS.md#L3">3</a></td><td>Field</td><td>Value</td></tr>
+<tr><td><a href="work/STATUS.md#L5">5</a></td><td>Harness</td><td>2.0.0</td></tr>
+<tr><td><a href="work/STATUS.md#L6">6</a></td><td>Base branch</td><td>main</td></tr>
+<tr><td><a href="work/STATUS.md#L7">7</a></td><td>Branch</td><td>main</td></tr>
+<tr><td><a href="work/STATUS.md#L8">8</a></td><td>Worktrees open</td><td>none</td></tr>
+<tr><td><a href="work/STATUS.md#L9">9</a></td><td>run_start</td><td>17:19 ET</td></tr>
+<tr><td><a href="work/STATUS.md#L10">10</a></td><td>Cards</td><td>C1 token + C2 + C3 + C4</td></tr>
+<tr><td><a href="work/STATUS.md#L11">11</a></td><td>Session</td><td>s1</td></tr>
+<tr><td><a href="work/STATUS.md#L12">12</a></td><td>Step</td><td>9 (submit) — G3 DONE; next: ending page + tag `submission` + push</td></tr>
+<tr><td><a href="work/STATUS.md#L13">13</a></td><td>Gate</td><td>G3 SUBMIT (20:02 ET, with layout exceptions D-29/D-30/D-32/D-33 documented)</td></tr>
+<tr><td><a href="work/STATUS.md#L14">14</a></td><td>Job</td><td>G3 gate written (`work/gates/gate-G3.md`): maker 62/62 + load 5/5 on 88016bc; layout --phase submit FAIL on the documented exceptions only</td></tr>
+<tr><td><a href="work/STATUS.md#L15">15</a></td><td>Timebox</td><td>—&#x27; / —&#x27;</td></tr>
+<tr><td><a href="work/STATUS.md#L16">16</a></td><td>Next fixed time</td><td>n/a in simulation (event-day fixed times do not apply); G3 gate, then tag `submission` + push</td></tr>
+<tr><td><a href="work/STATUS.md#L17">17</a></td><td>Open escalations</td><td>none</td></tr>
+<tr><td><a href="work/STATUS.md#L18">18</a></td><td>Last green commit</td><td>88016bc (final maker re-run 62/62 on 88016bc)</td></tr>
+<tr><td><a href="work/STATUS.md#L19">19</a></td><td>External AI</td><td>allowed (Felix confirmed 17:17 ET)</td></tr>
+<tr><td><a href="work/STATUS.md#L20">20</a></td><td>Muse API</td><td>OFF (no key; not a failure)</td></tr>
+<tr><td><a href="work/STATUS.md#L21">21</a></td><td>Gemini API</td><td>ON via connector (model gemini-flash-latest; gemini-2.5-flash:generateContent 404s)</td></tr>
+<tr><td><a href="work/STATUS.md#L22">22</a></td><td>Last compaction</td><td>—</td></tr>
+<tr><td><a href="work/STATUS.md#L23">23</a></td><td>Overruns</td><td>0</td></tr>
+<tr><td><a href="work/STATUS.md#L24">24</a></td><td>Stops outside gates</td><td>0</td></tr>
+<tr><td><a href="work/STATUS.md#L25">25</a></td><td>run_start_utc</td><td>— (U0 N/A in simulation: no Claude Code usage API on this VM)</td></tr>
+<tr><td><a href="work/STATUS.md#L26">26</a></td><td>last_usage_reading</td><td>— (N/A in simulation)</td></tr>
+<tr><td><a href="work/STATUS.md#L27">27</a></td><td>Usage limit (UX)</td><td>— (N/A in simulation)</td></tr>
+<tr><td><a href="work/STATUS.md#L28">28</a></td><td>Spec</td><td>work/spec.md, sha256 4d7074e1d3f37449632ffd4e917a4ec8f5c33a35d3b690445ae17cade4f3ef99, source ~/workspace/your_files/harness-v2-test-spec.md, public: yes (Felix 17:17 ET)</td></tr>
+<tr><td><a href="work/STATUS.md#L31">31</a></td><td>Time ET</td><td>What was wrong</td><td>What changed</td></tr>
+<tr><td><a href="work/STATUS.md#L33">33</a></td><td>17:27</td><td>`plan.md` §2 omitted `classes.confirmed_count`, yet I1/I3 relied on it; R3 mapped to I8 (UUID) instead of a future-date invariant; CAPACITY §4 argon2 target blank, two timeouts underived</td><td>Architect review (Gemini, 3 findings): column added, I12 + X21 added, argon2 target + derivations filled (D-15/16/17)</td></tr>
+<tr><td><a href="work/STATUS.md#L34">34</a></td><td>17:31</td><td>`runMigrations` used `join(__dirname, &#x27;..&#x27;, &#x27;migrations&#x27;)` — wrong under compiled `dist/` (ENOENT, server would not start)</td><td>Path is now `join(process.cwd(), &#x27;api&#x27;, &#x27;migrations&#x27;)` — correct in tsx dev, dist, and Docker</td></tr></tbody></table>
+</div>
+<div class="card">
+<h2>Metrics &amp; Usage (<a href="docs/METRICS.md#L1">docs/METRICS.md</a>)</h2>
+<table><tbody><tr><td><a href="docs/METRICS.md#L5">5</a></td><td>Metric</td><td>Value</td></tr>
+<tr><td><a href="docs/METRICS.md#L7">7</a></td><td>Requirements (R)</td><td>25 (R1–R20 base + R21–R25 twist) — `work/requirements.md`</td></tr>
+<tr><td><a href="docs/METRICS.md#L8">8</a></td><td>Jobs (T1 / T2 / T3)</td><td>11 jobs: 10 T1 / 1 T2 (J7) / 0 T3 — J1–J7, fix F1, TW1, TW2, fix D-24</td></tr>
+<tr><td><a href="docs/METRICS.md#L9">9</a></td><td>Breaker rounds</td><td>11 job breaker rounds (test + security probes per job) + step-7 full break: maker suite + kit run 1 + kit run 2 + NUL isolation = 4 runs</td></tr>
+<tr><td><a href="docs/METRICS.md#L10">10</a></td><td>Defects found by breakers</td><td>3 real defects fixed (F1 `cancelled_at` missing, D-24 kit never collected, X15 `text/plain` → 415 fixed in-job during J6) + 3 kit findings documented, spec wins (D-21/D-23 400-vs-404 group, D-25 contention probe 503, D-26 NUL flake)</td></tr>
+<tr><td><a href="docs/METRICS.md#L11">11</a></td><td>Guard proofs run</td><td>Hook selftest 11/11 PASS (preflight 17:18)</td></tr>
+<tr><td><a href="docs/METRICS.md#L12">12</a></td><td>Escalations to the human</td><td>0 (G1: 0, G2: 0; judge challenges decided by rule, spec wins)</td></tr>
+<tr><td><a href="docs/METRICS.md#L13">13</a></td><td>Timebox overruns</td><td>1: J7 took 11′ vs the T2 10′ timebox (1′ over). All T1 jobs inside 25′. Event-day fixed times N/A in simulation.</td></tr>
+<tr><td><a href="docs/METRICS.md#L14">14</a></td><td>Time per step</td><td>Preflight 17:18; G1 17:21–17:28 (7′); build 17:29–18:40 (71′); twist + G2 18:56–19:15 (19′); step 7 full break 19:22–19:24 (2′); step 8 docs 19:28–19:42 (14′); G3 19:44–20:02 (18′)</td></tr>
+<tr><td><a href="docs/METRICS.md#L15">15</a></td><td>Time per job (T1 / T2 / T3, vs timebox)</td><td>J1 5′ / J2 4′ / J3 3′ / J4 4′ / J5 4′ / J6 6′ (all T1 ≤ 25′) · J7 11′ (T2, 10′ box, 1′ over) · F1 5′ / TW1 5′ + TW2 6′ (twist phase 18:56–19:16 incl. G2 7′ + records 2′) / fix D-24 1′ / step 7 break 2′ / step 8 docs 14′ / G3 18′ (all T1 ≤ 25′)</td></tr>
+<tr><td><a href="docs/METRICS.md#L16">16</a></td><td>Tokens (total, and average per new maker)</td><td>n/a in simulation — no Claude Code usage API on this VM (STATUS: U0 N/A)</td></tr>
+<tr><td><a href="docs/METRICS.md#L17">17</a></td><td>Capacity: assumed vs measured p95</td><td>see `CAPACITY.md` §4 (measured at G3)</td></tr>
+<tr><td><a href="docs/METRICS.md#L33">33</a></td><td>Metric</td><td>Value</td></tr>
+<tr><td><a href="docs/METRICS.md#L35">35</a></td><td>Main sessions (incl. `/resume-flow` restarts)</td><td>n/a in simulation (no Claude Code)</td></tr>
+<tr><td><a href="docs/METRICS.md#L36">36</a></td><td>Subagent runs (maker / breakers / other)</td><td>n/a in simulation (no Claude Code)</td></tr>
+<tr><td><a href="docs/METRICS.md#L37">37</a></td><td>Total tokens · output tokens</td><td>n/a in simulation (no Claude Code)</td></tr>
+<tr><td><a href="docs/METRICS.md#L38">38</a></td><td>Tokens by agent type (top 3)</td><td>n/a in simulation (no Claude Code)</td></tr>
+<tr><td><a href="docs/METRICS.md#L39">39</a></td><td>Average tokens per maker</td><td>n/a in simulation (no Claude Code)</td></tr>
+<tr><td><a href="docs/METRICS.md#L43">43</a></td><td>Point</td><td>Real time</td><td>5-hour limit used %</td><td>5-hour resets at</td><td>Weekly · all models used %</td></tr>
+<tr><td><a href="docs/METRICS.md#L45">45</a></td><td>U0 (before step 1)</td><td>n/a in simulation (STATUS: U0 N/A, no usage API on this VM)</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td><a href="docs/METRICS.md#L46">46</a></td><td>U3 (after G3)</td><td>n/a in simulation</td><td>—</td><td>—</td><td>—</td></tr>
+<tr><td><a href="docs/METRICS.md#L47">47</a></td><td>UX (a limit was hit: when, what stopped; reset time of both limits)</td><td>n/a in simulation — no limit was hit because no real Claude Code ran</td><td>—</td><td>—</td><td>—</td></tr></tbody></table>
+</div>
+<div class="card">
+<h2>Timeline (<a href="docs/TIMELINE.md#L1">docs/TIMELINE.md</a>)</h2>
+<table><tbody><tr><td><a href="docs/TIMELINE.md#L5">5</a></td><td>Time</td><td>Step</td><td>Result (DONE / FAIL)</td><td>Evidence</td></tr>
+<tr><td><a href="docs/TIMELINE.md#L7">7</a></td><td>17:18</td><td>Preflight</td><td>DONE</td><td>`work/logs/20261204-1718_preflight.md` — READY (native-run deviation), hook selftest 11/11 PASS</td></tr>
+<tr><td><a href="docs/TIMELINE.md#L8">8</a></td><td>17:21–17:28</td><td>G1 design gate</td><td>DONE</td><td>`work/gates/gate-G1.md` — PASS, 1 challenge, 0 escalations</td></tr>
+<tr><td><a href="docs/TIMELINE.md#L9">9</a></td><td>17:29–17:34</td><td>J1 scaffold (T1)</td><td>DONE</td><td>`f6ab6f4` — compose files, Fastify app, migrations runner, `/health`</td></tr>
+<tr><td><a href="docs/TIMELINE.md#L10">10</a></td><td>17:34–17:38</td><td>J2 auth (T1)</td><td>DONE</td><td>`e4a9bd6` — register/login, argon2id, JWT 24h; 13 tests</td></tr>
+<tr><td><a href="docs/TIMELINE.md#L11">11</a></td><td>17:38–17:41</td><td>J3 classes (T1)</td><td>DONE</td><td>`4b71291` — create/list/get, pagination, `spots_left`; 22 tests</td></tr>
+<tr><td><a href="docs/TIMELINE.md#L12">12</a></td><td>17:48–17:52</td><td>J4 book (T1)</td><td>DONE</td><td>`7feeec1` — atomic conditional write; race X1: 1×201 + 49×409 `CLASS_FULL`; 30 tests</td></tr>
+<tr><td><a href="docs/TIMELINE.md#L13">13</a></td><td>17:56–18:00</td><td>J5 bookings (T1)</td><td>DONE</td><td>`1a1d9b2` — list/get/cancel, ownership 404; 37 tests</td></tr>
+<tr><td><a href="docs/TIMELINE.md#L14">14</a></td><td>18:09–18:15</td><td>J6 framework/edge (T1)</td><td>DONE</td><td>`e06f3f5` — edge cases X11/X14–X18, content-type 415 fix; 45 tests</td></tr>
+<tr><td><a href="docs/TIMELINE.md#L15">15</a></td><td>18:24–18:35</td><td>J7 openapi + docs (T2)</td><td>DONE</td><td>`546904e` — `docs/openapi.json` (8 paths, 10 ops), README API table</td></tr>
+<tr><td><a href="docs/TIMELINE.md#L16">16</a></td><td>18:35–18:40</td><td>Fix F1 cancelled_at</td><td>DONE</td><td>`60c74a8` — doc-review found `cancelled_at` missing (spec §2/§4.8); migration 005; 46/46</td></tr>
+<tr><td><a href="docs/TIMELINE.md#L17">17</a></td><td>18:56–19:15</td><td>Twist 1 + G2</td><td>DONE</td><td>`work/gates/gate-G2.md` — G2 PASS 19:06, 0 escalations; TW1 `47d072f` + TW2 `643d2f8`; 62/62</td></tr>
+<tr><td><a href="docs/TIMELINE.md#L18">18</a></td><td>19:19–19:20</td><td>Fix D-24 PROFILE dup</td><td>DONE</td><td>`78fe028` — kit files never collected (two `PROFILE` declarations); stale `= null` deleted</td></tr>
+<tr><td><a href="docs/TIMELINE.md#L19">19</a></td><td>19:22–19:24</td><td>Step 7 full break</td><td>DONE</td><td>`work/breaks/break-step7.md` — maker 62/62; kit 11/17 (4 known + D-25 + D-26 flake)</td></tr>
+<tr><td><a href="docs/TIMELINE.md#L20">20</a></td><td>19:28–19:42</td><td>Step 8 docs</td><td>DONE</td><td>OpenAPI regenerated (9 paths, 13 ops); README walkthrough run for real; doc-review round 2 PASS; check-layout step8 FAIL on 1 item (D-29)</td></tr>
+<tr><td><a href="docs/TIMELINE.md#L21">21</a></td><td>19:44–20:02</td><td>G3 submit</td><td>DONE</td><td>`work/gates/gate-G3.md` — SUBMIT; maker 62/62 + load 5/5 on `88016bc`; layout exceptions D-29/D-30/D-32/D-33 documented</td></tr></tbody></table>
+</div>
+<div class="card">
+<h2>Twist Log (<a href="docs/TWIST-LOG.md#L1">docs/TWIST-LOG.md</a>)</h2>
+<pre># Twist log
+
+| Time ET | Twist (summary) | Requirements changed | Contract change | What it broke | Code / tests changed | Architect review / G2 |
+|---|---|---|---|---|---|---|
+| 18:56 | Twist 1: waitlist (join/list/leave + auto-promotion) + 60-min cancellation window | R21–R25 | 3 new endpoint rows; `DELETE /bookings/:id` → `CANCELLATION_CLOSED`; A11–A14 | B1 cancel-started code; B2 counter on promotion; B3 X10 | TW1 (`47d072f`) + TW2 (`643d2f8`); suite 46 → 62 green | Arch-review-G2: 9 findings, all answered; G2 PASS, 0 escalations |
+
+## Twist 1 — Waitlist + 60-min cancellation window
+
+- **Received:** 18:56 ET, step 6 (after the base spec was built and green), elapsed 1h37m from run start (17:19 ET).
+- **Source:** `work/twist-1.md` (copy of `~/workspace/your_files/harness-v2-test-twist.md`, twist text only).
+- **Summary:** (1) New waitlist feature — `POST /classes/:id/waitlist` (201, positions 1, 2, 3…), `GET /classes/:id/waitlist` (position asc, paginated), `DELETE /classes/:id/waitlist` (200, positions compact); auto-promotion: cancelling a booking with a non-empty waitlist removes the earliest entry and creates a CONFIRMED booking for that user in the same transaction. (2) Cancellation window — cancel only up to 60 min before `starts_at`; within 60 min or after start → `409` `CANCELLATION_CLOSED`, superseding the old `409` `CLASS_STARTED` for cancel (book keeps `422` `CLASS_STARTED`).
+- **Delta:** `work/twist-delta-1.md` — new requirements R21–R25; breaks B1 (cancel-started code), B2 (counter on promotion), B3 (X10 rewritten); domain pack: invariants I3/I5 rewritten + I13–I15, attack cases X10 rewritten + X22–X27, decisions D-T1…D-T10.
+- **Architect review:** `work/reviews/arch-review-G2.md` (Gemini `gemini-flash-latest`; first call timed out at the network level after 120 s, retry succeeded). 9 findings (3 blocking, 6 should-fix), all answered: applied — explicit class-row lock first in cancel, deferrable `(class_id, position)` unique constraint, 23505 mapped by constraint name, DELETE waitlist checks the class first, defensive promotion check; already in the delta — waitlist rule order, strict 60-min boundary, GET envelope; no code change — direct `/book` cannot starve waitlisted users (D-T9, proved by X26).
+- **G2 verdict:** `work/gates/gate-G2.md` — **G2: PASS**, 0 escalations (standing approval: decide by rule, spec wins).
+- **Jobs added:** TW1 waitlist (T1, branch `job/twist-waitlist`, merged `47d072f`) — migration 006, `api/src/routes/waitlist.ts`, `tests/waitlist.test.ts` (10 tests); TW2 cancel window + promotion (T1, branch `job/twist-cancel-window`, merged `643d2f8`) — `CANCELLATION_CLOSED` helper, cancel rework, `tests/bookings.test.ts` (+6 tests, 1 updated per B1).
+- **Jobs redone/dropped:** none.
+- **Cards after:** C1 token + C2 + C3 + C4 (unchanged, all ON; no new card, no fallback row).
+- **Tests:** full suite **62/62 green** on main (DB `app_twist2`), verified after both merges. Was 46/46 at base-spec close; +10 (TW1) +6 (TW2).
+- **Breaker evidence:**
+  - TW1 live smoke (DB `app_twist1_breaker`, port 8092): book 201 → joins 201 (positions 1, 2) → duplicate join 409 `ALREADY_WAITLISTED` → list total 2 → DELETE 200 → list total 1, positions [1] (compacted) → re-join 201 position 2 → no-token 401, unknown class 404.
+  - TW1 race (X25, vitest): 10 parallel joins → 10×201, positions exactly 1–10, 0×5xx.
+  - TW2 live smoke (DB `app_twist2_breaker`, port 8094): book A 201 → joins B pos 1, C pos 2 → cancel A 200 → B holds CONFIRMED booking, waitlist only C at position 1, `confirmed_count` 1, `spots_left` 0 → D&#x27;s direct book 409 `CLASS_FULL` → cancel 30 min before start 409 `CANCELLATION_CLOSED` → cancel 2 h before start 200.
+  - Invariant checks on `app_twist2`: I13 positions contiguous 0 violations; I1/I3 counter consistency 0 violations; no waitlisted user with a CONFIRMED booking 0 violations. The I5/I15 check query reports 1 row — a test artifact: the &quot;already-cancelled beats the window&quot; test cancels 2 h befor
+... [truncated: showing first 4000 of 5851 chars; full text in docs/TWIST-LOG.md]</pre>
+</div>
+<div class="card">
+<h2>Recent Commits</h2>
+<ul><li><code>88016bc docs: close-out records — final report with job runtimes, chat logs, reports/ handover</code></li><li><code>b7a449e docs: step 8 records — LICENSE, work/INDEX, usage-log, job files, D-29</code></li><li><code>ef38001 docs: checks.md G3-pre green rows</code></li><li><code>953737c docs: doc-review raw outputs (step 8 rounds 1-2)</code></li><li><code>0a55d37 docs: step 8 round 2 — doc-review fixes (flat booking shape D-28, walkthrough limit, metrics counts)</code></li><li><code>ab84ba0 docs: step 8 round 1 — openapi with waitlist, README walkthrough + how-built, timeline/metrics/traceability</code></li><li><code>01b7177 docs: correct kit server attribution in step-7 records (D-25 reproduced 4x)</code></li><li><code>78fe028 fix: remove duplicate PROFILE = null in breaker-tests/routes.ts (D-24)</code></li><li><code>a78ff20 docs: twist 1 records (TWIST-LOG, STATUS, log, README, D-24)</code></li><li><code>10b6987 docs: /speedup cuts decided by AI at runtime</code></li><li><code>4fb68e0 docs: additional.md contingency plans in reports/</code></li><li><code>643d2f8 feat: TW2 cancel window + auto-promotion (R24-R25)</code></li><li><code>47d072f feat: TW1 waitlist endpoints (R21-R23)</code></li><li><code>25e886b docs: G2 PASS (twist 1 delta approved)</code></li><li><code>4663093 docs: twist 1 delta plan (waitlist + 60-min cancel window)</code></li><li><code>75b7494 docs: all reports in English (user order)</code></li><li><code>f226d7d docs: handover folder order (reports/ after G3)</code></li><li><code>60c74a8 fix: cancelled_at on bookings (F1)</code></li><li><code>546904e feat: J7 openapi and docs</code></li><li><code>e06f3f5 feat: J6 edge</code></li></ul>
+</div>
+</body>
+</html>

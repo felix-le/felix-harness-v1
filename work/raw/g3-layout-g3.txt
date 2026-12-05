@@ -1,0 +1,43 @@
+FAIL check-layout.py --phase g3 (42 problem(s)):
+  - unexpected top-level entry: reports (from reports/CAPACITY.md)
+  - unexpected top-level entry: reports (from reports/CONTRACT.md)
+  - unexpected top-level entry: reports (from reports/DECISIONS.md)
+  - unexpected top-level entry: reports (from reports/FINAL-REPORT.md)
+  - unexpected top-level entry: reports (from reports/README.md)
+  - unexpected top-level entry: reports (from reports/STATUS.md)
+  - unexpected top-level entry: reports (from reports/TWIST-LOG.md)
+  - unexpected top-level entry: reports (from reports/additional.md)
+  - unexpected top-level entry: reports (from reports/break-step7.md)
+  - unexpected top-level entry: reports (from reports/doc-review-J7.md)
+  - unexpected top-level entry: reports (from reports/doc-review-step8.md)
+  - unexpected top-level entry: reports (from reports/domain-attack-cases.md)
+  - unexpected top-level entry: reports (from reports/domain-contract-decisions.md)
+  - unexpected top-level entry: reports (from reports/domain-invariants.md)
+  - unexpected top-level entry: reports (from reports/gate-G1.md)
+  - unexpected top-level entry: reports (from reports/gate-G2.md)
+  - unexpected top-level entry: reports (from reports/plan.md)
+  - unexpected top-level entry: reports (from reports/preflight.md)
+  - unexpected top-level entry: reports (from reports/session-index.md)
+  - unexpected top-level entry: reports (from reports/session-log.md)
+  - unexpected file: docs/FINAL-REPORT.md
+  - unexpected file: reports/CAPACITY.md
+  - unexpected file: reports/CONTRACT.md
+  - unexpected file: reports/DECISIONS.md
+  - unexpected file: reports/FINAL-REPORT.md
+  - unexpected file: reports/README.md
+  - unexpected file: reports/STATUS.md
+  - unexpected file: reports/TWIST-LOG.md
+  - unexpected file: reports/additional.md
+  - unexpected file: reports/break-step7.md
+  - unexpected file: reports/doc-review-J7.md
+  - unexpected file: reports/doc-review-step8.md
+  - unexpected file: reports/domain-attack-cases.md
+  - unexpected file: reports/domain-contract-decisions.md
+  - unexpected file: reports/domain-invariants.md
+  - unexpected file: reports/gate-G1.md
+  - unexpected file: reports/gate-G2.md
+  - unexpected file: reports/plan.md
+  - unexpected file: reports/preflight.md
+  - unexpected file: reports/session-index.md
+  - unexpected file: reports/session-log.md
+  - unexpected file: tools/gen-openapi.ts

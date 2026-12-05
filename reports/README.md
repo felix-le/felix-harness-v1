@@ -15,6 +15,7 @@ COPIES of all reports from the Antler x Medina harness v2.0.0 test run (felix-ha
 | `DECISIONS.md` | All decision rows D-A1…D-31 (incl. harness findings D-21…D-31) | `docs/DECISIONS.md` |
 | `CONTRACT.md` | API contract: 13 endpoints, flat error shape, rule orders | `docs/CONTRACT.md` |
 | `CAPACITY.md` | Capacity assumptions + measured §4 (load numbers) | `docs/CAPACITY.md` |
+| `METRICS.md` | Run metrics: time per step/job, cost (n/a in simulation) | `docs/METRICS.md` |
 | `TWIST-LOG.md` | Twist log (waitlist + 60-min cancel window) | `docs/TWIST-LOG.md` |
 | `preflight.md` | Preflight log 17:18 ET: READY (native-run deviation) | `work/logs/20261204-1718_preflight.md` |
 | `doc-review-J7.md` | Doc review J7: PASS with finding F1 (real spec defect) | `work/reviews/doc-review-J7.md` |
@@ -34,7 +35,7 @@ COPIES of all reports from the Antler x Medina harness v2.0.0 test run (felix-ha
 | Number | Source file | Commit | Exact evidence |
 |---|---|---|---|
 | Maker suite **62/62 green** (G3-pre) | `work/raw/g3pre-maker.txt` | `ab84ba0` | `npx vitest run` on the maker test files, DB `app_g3pre` |
-| Maker suite 62/62 green (final re-run on the submit head) | `work/raw/g3-final-maker.txt` | (filled after the final re-run, before push) | see `work/checks.md` G3 rows |
+| Maker suite 62/62 green (final re-run on the submit head) | `work/raw/g3-final-maker.txt` | `88016bc` | `DATABASE_URL='postgres://postgres:dev@localhost:5432/app_g3final' npx vitest run tests/auth.test.ts tests/book.test.ts tests/bookings.test.ts tests/classes.test.ts tests/edge.test.ts tests/smoke.test.ts tests/waitlist.test.ts` → `Test Files 7 passed (7) / Tests 62 passed (62)`; invariants on `app_g3final` 0 real violations |
 | Load suite **5/5 green** | `work/raw/g3-load.txt` + `work/raw/g3-load-argon2.txt` | `b7a449e` (load tests added after this commit; see note) | `cd breaker-tests && API_URL=http://localhost:8080 npx vitest run load --testTimeout=180000`, DB `app_load` |
 | Base spec close **46/46 green** | `work/logs/20261204-1719_2.0.0_s1.md` (Fix F1 section) | `60c74a8` | full suite after the `cancelled_at` fix |
 | J5 **37/37**, J6 **45/45** | s1 log (J5, J6 sections) | `1a1d9b2`, `e06f3f5` | full suite after each merge |
@@ -61,7 +62,7 @@ Note: the load-test file `breaker-tests/load/capacity.test.ts` was written at G3
 |---|---|---|
 | G1 | PASS, 1 challenge, 0 escalations | `work/gates/gate-G1.md` (commit `9837147`) |
 | G2 | PASS, 0 escalations | `work/gates/gate-G2.md` (commit `25e886b`) |
-| G3 | SUBMIT (with the 2 layout exceptions D-29 + D-30 documented) | `work/gates/gate-G3.md` (added after the gate) |
+| G3 | SUBMIT (with the layout exceptions D-29/D-30/D-32/D-33 documented) | `work/gates/gate-G3.md` (tag `submission`) |
 
 ### Kit failures (step 7 — all harness-side, none is an app defect)
 
@@ -103,11 +104,11 @@ From `docs/FINAL-REPORT.md` §6 (sources: s1 log, `docs/TIMELINE.md`, `docs/METR
 | Fix D-24 PROFILE dup | 19:19 | 19:20 | 1 |
 | Step 7 full break | 19:22 | 19:24 | 2 |
 | Step 8 docs | 19:28 | 19:42 | 14 |
-| G3 submit gate | 19:44 | (filled after the gate) | (filled after the gate) |
+| G3 submit gate | 19:44 | 20:02 | 18 |
 
-Total job time (excluding G3): 87 minutes. Total wall clock 17:17 → ~20:10 ET is ≈ 173 minutes; the difference is gaps between jobs (status reports to Felix, his replies and questions, waiting).
+Total job time (including G3): 105 minutes. Total wall clock 17:17 → ~20:10 ET is ≈ 173 minutes; the difference is gaps between jobs (status reports to Felix, his replies and questions, waiting).
 
 ## Known limitations of this run (so the AI reading this does not mistake them for harness defects)
 
 - **Simulation only:** Docker containers cannot run on this VM (native run approved by Felix); no real Claude Code ran (agents role-played); `manual/db-stop.test.ts` and `docker compose up` / clean-clone checks were never run here.
-- **Layout check `--phase submit` fails on 2 items:** `tools/gen-openapi.ts` not in the TARGET-TREE allow-list (D-29) and this `reports/` folder not in the root allow-list (D-30). Both stay by design; see `docs/DECISIONS.md` D-29/D-30 and `work/gates/gate-G3.md`.
+- **Layout check `--phase submit` fails on 4 root causes:** `tools/gen-openapi.ts` not in the TARGET-TREE allow-list (D-29), this `reports/` folder not in the root allow-list (D-30), `docs/FINAL-REPORT.md` not in the docs allow-list (D-32), and the `chat-logs/**/*.jsonl` group missing (D-33, simulation-only — no real Claude Code sessions exist on this VM). The `ending.html` + `gate-G3.md` items from the first submit run are resolved (both files now exist). Both stay by design; see `docs/DECISIONS.md` D-29/D-30/D-32/D-33 and `work/gates/gate-G3.md`.

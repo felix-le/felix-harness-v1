@@ -17,5 +17,5 @@ Times are ET, copied from `work/logs/20261204-1719_2.0.0_s1.md` and `git log` (n
 | 18:56–19:15 | Twist 1 + G2 | DONE | `work/gates/gate-G2.md` — G2 PASS 19:06, 0 escalations; TW1 `47d072f` + TW2 `643d2f8`; 62/62 |
 | 19:19–19:20 | Fix D-24 PROFILE dup | DONE | `78fe028` — kit files never collected (two `PROFILE` declarations); stale `= null` deleted |
 | 19:22–19:24 | Step 7 full break | DONE | `work/breaks/break-step7.md` — maker 62/62; kit 11/17 (4 known + D-25 + D-26 flake) |
-| 19:28– | Step 8 docs | DONE | OpenAPI regenerated (9 paths, 13 ops); README walkthrough run for real; this file |
-| (pending) | G3 submit | — | Filled after G3 |
+| 19:28–19:42 | Step 8 docs | DONE | OpenAPI regenerated (9 paths, 13 ops); README walkthrough run for real; doc-review round 2 PASS; check-layout step8 FAIL on 1 item (D-29) |
+| 19:44–20:02 | G3 submit | DONE | `work/gates/gate-G3.md` — SUBMIT; maker 62/62 + load 5/5 on `88016bc`; layout exceptions D-29/D-30/D-32/D-33 documented |

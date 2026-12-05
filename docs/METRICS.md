@@ -11,8 +11,8 @@ Generated at G3 from `work/STATUS.md`, `work/checks.md` and `work/breaks/break-*
 | Guard proofs run | Hook selftest 11/11 PASS (preflight 17:18) |
 | Escalations to the human | 0 (G1: 0, G2: 0; judge challenges decided by rule, spec wins) |
 | Timebox overruns | 1: J7 took 11′ vs the T2 10′ timebox (1′ over). All T1 jobs inside 25′. Event-day fixed times N/A in simulation. |
-| Time per step | Preflight 17:18; G1 17:21–17:28 (7′); build 17:29–18:40 (71′); twist + G2 18:56–19:15 (19′); step 7 full break 19:22–19:24 (2′); step 8 docs 19:28– (in progress); G3 pending |
-| Time per job (T1 / T2 / T3, vs timebox) | J1 5′ / J2 4′ / J3 3′ / J4 4′ / J5 4′ / J6 6′ (all T1 ≤ 25′) · J7 11′ (T2, 10′ box, 1′ over) · F1 5′ / TW1+TW2 19′ incl. G2 / fix D-24 1′ (T1 ≤ 25′) |
+| Time per step | Preflight 17:18; G1 17:21–17:28 (7′); build 17:29–18:40 (71′); twist + G2 18:56–19:15 (19′); step 7 full break 19:22–19:24 (2′); step 8 docs 19:28–19:42 (14′); G3 19:44–20:02 (18′) |
+| Time per job (T1 / T2 / T3, vs timebox) | J1 5′ / J2 4′ / J3 3′ / J4 4′ / J5 4′ / J6 6′ (all T1 ≤ 25′) · J7 11′ (T2, 10′ box, 1′ over) · F1 5′ / TW1 5′ + TW2 6′ (twist phase 18:56–19:16 incl. G2 7′ + records 2′) / fix D-24 1′ / step 7 break 2′ / step 8 docs 14′ / G3 18′ (all T1 ≤ 25′) |
 | Tokens (total, and average per new maker) | n/a in simulation — no Claude Code usage API on this VM (STATUS: U0 N/A) |
 | Capacity: assumed vs measured p95 | see `CAPACITY.md` §4 (measured at G3) |
 

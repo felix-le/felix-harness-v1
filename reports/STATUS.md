@@ -9,13 +9,13 @@
 | run_start | 17:19 ET |
 | Cards | C1 token + C2 + C3 + C4 |
 | Session | s1 |
-| Step | 8 (docs) — DONE; next: G3 submit gate |
-| Gate | G2 PASS (19:06 ET); G3 in progress (load runs done 19:44–19:51 ET, gate pending) |
-| Job | Step 7 full break done (maker 62/62, kit 11/17); step 8 docs done (OpenAPI 9 paths / 13 ops, doc-review round 2 PASS, check-layout step8 FAIL on 1 item: D-29 gen-openapi.ts); G3 load runs done (sustained p95 6.9 ms, spike p95 5.5 ms, race 1×201 + 49×409, argon2 4.7–5.0 hashes/s) |
+| Step | 9 (submit) — G3 DONE; next: ending page + tag `submission` + push |
+| Gate | G3 SUBMIT (20:02 ET, with layout exceptions D-29/D-30/D-32/D-33 documented) |
+| Job | G3 gate written (`work/gates/gate-G3.md`): maker 62/62 + load 5/5 on 88016bc; layout --phase submit FAIL on the documented exceptions only |
 | Timebox | —' / —' |
 | Next fixed time | n/a in simulation (event-day fixed times do not apply); G3 gate, then tag `submission` + push |
 | Open escalations | none |
-| Last green commit | ab84ba0 (G3-pre maker re-run 62/62 on ab84ba0; final re-run on the submit head pending) |
+| Last green commit | 88016bc (final maker re-run 62/62 on 88016bc) |
 | External AI | allowed (Felix confirmed 17:17 ET) |
 | Muse API | OFF (no key; not a failure) |
 | Gemini API | ON via connector (model gemini-flash-latest; gemini-2.5-flash:generateContent 404s) |
