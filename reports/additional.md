@@ -37,3 +37,34 @@ When Felix types `/stop-to-submit`, Claude pauses all build work immediately and
 4. Reports back in one line: what was submitted, what is not done, and the repo link.
 
 `/stop-to-submit` never starts new work and never waits for a running job to finish cleanly — a half-finished job is left uncommitted on its branch and listed as NOT DONE in the HTML report.
+
+## 4. README and harness docs fixes (ordered 20:16 ET)
+
+### 4.1 README "Built by" block — outline, not prose
+
+Add a block to `README.md` stating the app was built by Claude Code agents under a maker/breaker harness (harness 2.0.0), with:
+
+- Overview with the flow diagram and every agent:
+  - `docs/HARNESS-OVERVIEW.md`
+  - `harness.html`
+  - `beginning.html`
+  - `docs/agents.html`
+  - `docs/flow.html`
+- Details:
+  - `docs/HARNESS.md`
+
+Write the whole block as an **outline** (bulleted list), not as one continuous sentence — the run-on form is hard to read.
+
+### 4.2 HTML files must open as GitHub Pages
+
+Every link to an `.html` file must open the **rendered GitHub Page**, not the raw file view on GitHub — the raw view is unreadable. Fix all HTML links in `README.md` (and anywhere else they appear) to point at the GitHub Pages URLs.
+
+### 4.3 Merge the two duplicate harness docs into one
+
+`docs/HARNESS-OVERVIEW.md` and `docs/HARNESS.md` duplicate each other. Merge them into **one canonical file: `docs/HARNESS.md`** (`docs/HARNESS-OVERVIEW.md` merges into it, then is removed). While merging:
+
+- Cut duplicated sections (keep one copy).
+- Update anything that changed since the run.
+- Delete anything outdated.
+
+The final state has exactly one harness doc: `docs/HARNESS.md`.
